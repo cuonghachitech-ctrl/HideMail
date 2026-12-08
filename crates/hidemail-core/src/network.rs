@@ -9,7 +9,10 @@ use crate::Core;
 use crate::accounts::credentials::{self, Slot};
 use crate::db::repo;
 use crate::error::{CoreError, Result};
-use crate::models::{AccountConfig, ConnectionSecurity, MailProtocol};
+use crate::models::{
+    AccountConfig, ConnectionSecurity, MailProfile, MailProtocol, ProfileFingerprint, ProfileProxy,
+    Settings,
+};
 use crate::net::proxy::{
     self, AccountOverride, AccountProxy, AppProxy, Bypass, Manual, ManualProxy, Owner, ProxyError,
     ProxyKind, ProxyMode, ProxySettings,
@@ -223,6 +226,7 @@ impl Core {
     /// Give a newly added account the proxy chosen while it was set up, before
     /// its first connection opens.
     pub(crate) async fn keep_setup_proxy(&self, account_id: i64) -> Result<()> {
+        proxy::set_setup_user_agent(None);
         let Some((proxy, password)) = setup_choice().clone() else {
             return Ok(());
         };
@@ -236,6 +240,251 @@ impl Core {
         Ok(())
     }
 
+    /// Whether a password is saved for a mail profile's proxy.
+    pub async fn mail_profile_password_saved(&self, profile_id: &str) -> Result<bool> {
+        Ok(self
+            .saved_proxy_password(profile_owner(profile_id))
+            .await?
+            .is_some())
+    }
+
+    /// Save a mail profile's browser identity and proxy, and give them to
+    /// its accounts: their connections open again through the profile's
+    /// proxy, and their HTTP requests send its browser's User-Agent.
+    ///
+    /// A Hidemium proxy is read from the linked Hidemium profile now. A
+    /// profile's own proxy is also given to the linked Hidemium profile, so
+    /// its browser leaves from the same address as the mail.
+    pub async fn set_mail_profile_identity(
+        &self,
+        profile_id: String,
+        mut fingerprint: ProfileFingerprint,
+        proxy: ProfileProxy,
+        password: ProxyPassword,
+    ) -> Result<Settings> {
+        let owner = profile_owner(&profile_id);
+        fingerprint.hidemium_uuid = fingerprint.hidemium_uuid.trim().to_owned();
+        if fingerprint.user_agent.trim().is_empty() && !fingerprint.browser.is_empty() {
+            fingerprint.user_agent = crate::hidemium::user_agent(&fingerprint);
+        }
+        let (proxy, password) = match proxy {
+            ProfileProxy::App => (ProfileProxy::App, ProxyPassword::Remove),
+            ProfileProxy::Own(manual) => (ProfileProxy::Own(checked_manual(manual)?), password),
+            ProfileProxy::Hidemium(_) => {
+                if fingerprint.hidemium_uuid.is_empty() {
+                    return Err(CoreError::Other(
+                        "Link a Hidemium profile to use its proxy.".into(),
+                    ));
+                }
+                let detail = crate::hidemium::profile_detail(&fingerprint.hidemium_uuid).await?;
+                let Some((manual, password)) = detail.proxy else {
+                    return Err(CoreError::Other(if detail.proxy_kind.is_empty() {
+                        "The Hidemium profile has no proxy.".into()
+                    } else {
+                        "Hidemium doesn't give the address of this proxy. Choose a SOCKS5 or HTTP proxy in Hidemium, or type it in here.".into()
+                    }));
+                };
+                (
+                    ProfileProxy::Hidemium(checked_manual(manual)?),
+                    password.map_or(ProxyPassword::Remove, ProxyPassword::Set),
+                )
+            }
+        };
+        match &proxy {
+            ProfileProxy::App => self.forget_proxy_password(owner).await?,
+            ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) => {
+                self.store_proxy_password(owner, manual, password).await?;
+            }
+        }
+        if let ProfileProxy::Own(manual) = &proxy
+            && !fingerprint.hidemium_uuid.is_empty()
+        {
+            let password = self.proxy_password_for(owner, manual).await;
+            if let Err(error) = crate::hidemium::set_profile_proxy(
+                &fingerprint.hidemium_uuid,
+                manual,
+                password.as_deref(),
+            )
+            .await
+            {
+                tracing::warn!(%error, "could not give the Hidemium profile the proxy");
+            }
+        }
+        let id = profile_id.clone();
+        let settings = self
+            .db
+            .write(move |conn| {
+                let mut settings = repo::settings::get(conn)?;
+                let profile = settings
+                    .mail_profiles
+                    .iter_mut()
+                    .find(|profile| profile.id == id)
+                    .ok_or_else(|| CoreError::NotFound(format!("mail profile {id}")))?;
+                profile.fingerprint = fingerprint;
+                profile.proxy = proxy;
+                repo::settings::set(conn, &settings)?;
+                Ok(settings)
+            })
+            .await?;
+        let members = settings
+            .mail_profiles
+            .iter()
+            .find(|profile| profile.id == profile_id)
+            .map(|profile| profile.account_ids.clone())
+            .unwrap_or_default();
+        for account_id in members {
+            self.apply_profile_identity(account_id, &settings).await?;
+        }
+        Ok(settings)
+    }
+
+    /// Give an account the identity of the profile it's in: the profile's
+    /// proxy, when it has one, and its browser's User-Agent.
+    pub(crate) async fn apply_profile_identity(
+        &self,
+        account_id: i64,
+        settings: &Settings,
+    ) -> Result<()> {
+        let profile = profile_of(settings, account_id);
+        proxy::set_user_agent(
+            account_id,
+            profile.map(|profile| profile.fingerprint.user_agent.clone()),
+        );
+        let Some(profile) = profile else {
+            return Ok(());
+        };
+        let manual = match &profile.proxy {
+            // The account keeps the proxy it has.
+            ProfileProxy::App => return Ok(()),
+            ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) => manual.clone(),
+        };
+        let password = self
+            .proxy_password_for(profile_owner(&profile.id), &manual)
+            .await
+            .map_or(ProxyPassword::Remove, ProxyPassword::Set);
+        if self
+            .save_account_network(account_id, AccountProxy::Own(manual), password)
+            .await?
+        {
+            self.reopen_connections(&[account_id]).await;
+        }
+        Ok(())
+    }
+
+    /// Give every account the User-Agent of the profile it's in, or the
+    /// app's.
+    pub(crate) async fn refresh_profile_user_agents(&self, settings: &Settings) -> Result<()> {
+        let configs = match self.list_account_configs().await {
+            Ok(configs) => configs,
+            Err(error) => {
+                tracing::warn!(%error, "could not list accounts to give them their User-Agent");
+                return Ok(());
+            }
+        };
+        for config in configs {
+            proxy::set_user_agent(
+                config.id,
+                profile_of(settings, config.id).map(|profile| profile.fingerprint.user_agent.clone()),
+            );
+        }
+        Ok(())
+    }
+
+    /// Let the account about to be added sign in as a member of this profile:
+    /// through its proxy, when it has one, and with its User-Agent. Returns
+    /// the linked Hidemium profile to sign in through, if any.
+    pub async fn set_setup_profile(&self, profile_id: Option<&str>) -> Result<Option<String>> {
+        let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+        let Some(profile) = profile_id
+            .and_then(|id| settings.mail_profiles.iter().find(|profile| profile.id == id))
+        else {
+            proxy::set_setup_user_agent(None);
+            return Ok(None);
+        };
+        proxy::set_setup_user_agent(Some(profile.fingerprint.user_agent.clone()));
+        if let ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) = &profile.proxy {
+            let password = self
+                .proxy_password_for(profile_owner(&profile.id), manual)
+                .await;
+            self.set_setup_proxy(AccountProxy::Own(manual.clone()), password)?;
+        }
+        Ok(Some(profile.fingerprint.hidemium_uuid.clone()).filter(|uuid| !uuid.is_empty()))
+    }
+
+    /// The Hidemium profile an account signs in through, if its profile has
+    /// one.
+    pub async fn account_hidemium_profile(&self, account_id: i64) -> Result<Option<String>> {
+        let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+        Ok(profile_of(&settings, account_id)
+            .map(|profile| profile.fingerprint.hidemium_uuid.clone())
+            .filter(|uuid| !uuid.is_empty()))
+    }
+
+    /// Try a mail profile's proxy before it's saved: connect through it to
+    /// Gmail's IMAP server, without signing in. The password typed in goes
+    /// first; without one, the profile's saved password is used.
+    pub async fn check_profile_proxy(
+        &self,
+        profile_id: Option<String>,
+        proxy: ProfileProxy,
+        hidemium_uuid: String,
+        password: Option<String>,
+    ) -> Result<NetworkCheck> {
+        let (manual, password) = match proxy {
+            ProfileProxy::App => return self.check_network(None).await,
+            ProfileProxy::Own(manual) => {
+                let manual = checked_manual(manual)?;
+                let password = match password.filter(|password| !password.is_empty()) {
+                    Some(password) => Some(password),
+                    None => match &profile_id {
+                        Some(id) => self.proxy_password_for(profile_owner(id), &manual).await,
+                        None => None,
+                    },
+                };
+                (manual, password)
+            }
+            ProfileProxy::Hidemium(_) => {
+                let detail = crate::hidemium::profile_detail(hidemium_uuid.trim()).await?;
+                let Some((manual, password)) = detail.proxy else {
+                    return Err(CoreError::Other(if detail.proxy_kind.is_empty() {
+                        "The Hidemium profile has no proxy.".into()
+                    } else {
+                        "Hidemium doesn't give the address of this proxy.".into()
+                    }));
+                };
+                (checked_manual(manual)?, password)
+            }
+        };
+        proxy::try_refused_proxies_again();
+        let server = Manual::new(&manual, password).server;
+        let host = "imap.gmail.com";
+        let connected = tokio::time::timeout(
+            CHECK_TIMEOUT,
+            proxy::connect(&proxy::Route::Proxy(server), host, 993),
+        )
+        .await;
+        Ok(match connected {
+            Ok(Ok(_stream)) => NetworkCheck::Answered(host.into()),
+            Ok(Err(error)) => {
+                let message = error.to_string();
+                match error
+                    .into_inner()
+                    .map(|inner| inner.downcast::<ProxyError>())
+                {
+                    Some(Ok(proxy_error)) => NetworkCheck::Proxy(*proxy_error),
+                    _ => NetworkCheck::Failed(message),
+                }
+            }
+            Err(_) => NetworkCheck::Failed(format!("{host} didn't answer in time")),
+        })
+    }
+
+    pub(crate) async fn forget_mail_profile_secrets(&self, profile_id: &str) {
+        if let Err(error) = self.forget_proxy_password(profile_owner(profile_id)).await {
+            tracing::warn!(%error, "could not forget a mail profile's proxy password");
+        }
+    }
+
     /// Hand the saved proxy settings to the connections, before the first
     /// one opens.
     pub(crate) async fn load_proxy_settings(&self) -> Result<()> {
@@ -245,7 +494,7 @@ impl Core {
             self.apply_account_proxy(config.id, &config.settings.connection.proxy)
                 .await;
         }
-        Ok(())
+        self.refresh_profile_user_agents(&settings).await
     }
 
     /// Try the route an account's mail takes now: open a connection to its
@@ -410,6 +659,26 @@ impl Core {
             }
         }
     }
+}
+
+/// The profile an account is in.
+fn profile_of(settings: &Settings, account_id: i64) -> Option<&MailProfile> {
+    settings
+        .mail_profiles
+        .iter()
+        .find(|profile| profile.account_ids.contains(&account_id))
+}
+
+/// The keyring owner of a mail profile's proxy password: a number no
+/// account has, as accounts' are positive and the app's is 0.
+fn profile_owner(profile_id: &str) -> i64 {
+    // FNV-1a, which stays the same from one run to the next.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in profile_id.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    -1_000_000 - i64::try_from(hash % 1_000_000_000_000_000).unwrap_or(0)
 }
 
 /// Where an account's mail comes from, as a connection opens it: the

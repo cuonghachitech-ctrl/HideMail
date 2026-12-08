@@ -96,6 +96,7 @@ mod number_format;
 mod privacy_consent;
 pub use privacy_consent::PrivacyConsent;
 mod oauth_browser;
+mod profile_identity;
 mod open_messages;
 pub mod pdf_preview;
 mod photo_shrink;
@@ -648,6 +649,10 @@ impl AccountPresentationSettings {
     }
 
     /// The profile the mail view shows, if it has accounts.
+    fn active_profile_id(&self) -> Option<&str> {
+        self.active_profile().map(|profile| profile.id.as_str())
+    }
+
     fn active_profile(&self) -> Option<&MailProfile> {
         let active = self.active_profile.as_deref()?;
         self.profiles
@@ -7035,6 +7040,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     plain_text_view::install(&app, &state, &runtime);
     ai_features::install(&app, &state, &runtime);
     network::install(&app, &state, &runtime);
+    profile_identity::install(&app, &state, &runtime);
     block_sender::install(&app, &state, &runtime);
     saved_searches::install(&app, &state, &runtime);
     server_search::install(&app, &state, &runtime);
@@ -7326,14 +7332,37 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let updates = ui_task_tx_for_oauth.clone();
         let browser_app = app.as_weak();
         let opener = opener_for_oauth.clone();
+        // The account joins the profile in view, and signs in as its member:
+        // through its proxy and its Hidemium profile.
+        let joining = state_for_oauth
+            .borrow()
+            .account_presentation
+            .active_profile_id()
+            .map(str::to_owned);
         runtime_for_oauth.spawn(async move {
+            let hidemium = match core.file_core().set_setup_profile(joining.as_deref()).await {
+                Ok(hidemium) => hidemium,
+                Err(error) => {
+                    tracing::warn!(%error, "could not use the profile for the new account");
+                    None
+                }
+            };
             let result = core
-                .start_oauth_with_calendar(provider, connect_calendar, move |url| {
-                    oauth_browser::begin(browser_app.clone(), url, opener.clone())
+                .start_oauth_with_calendar(provider, connect_calendar, move |url| match &hidemium {
+                    Some(uuid) => {
+                        oauth_browser::begin_in_hidemium(browser_app.clone(), url, uuid.clone())
+                    }
+                    None => oauth_browser::begin(browser_app.clone(), url, opener.clone()),
                 })
                 .await;
             let update = match result {
                 Ok(account) => {
+                    if let Some(profile_id) = joining
+                        && let Err(error) =
+                            core.assign_account_profile(account.id, Some(profile_id)).await
+                    {
+                        tracing::warn!(%error, "could not add the new account to the profile");
+                    }
                     let accounts = core.load_account_snapshot().await.ok();
                     UiTaskUpdate {
                         message: UiMessage::detail(
@@ -7400,9 +7429,18 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let browser_app = app.as_weak();
         let opener = opener_for_reauth.clone();
         runtime_for_reauth.spawn(async move {
+            let hidemium = core
+                .file_core()
+                .account_hidemium_profile(i64::from(account_id))
+                .await
+                .ok()
+                .flatten();
             let result = core
-                .reauth_account(i64::from(account_id), move |url| {
-                    oauth_browser::begin(browser_app.clone(), url, opener.clone())
+                .reauth_account(i64::from(account_id), move |url| match &hidemium {
+                    Some(uuid) => {
+                        oauth_browser::begin_in_hidemium(browser_app.clone(), url, uuid.clone())
+                    }
+                    None => oauth_browser::begin(browser_app.clone(), url, opener.clone()),
                 })
                 .await;
             let update = match result {

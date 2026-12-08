@@ -24,6 +24,7 @@ pub mod files;
 pub mod googlecal;
 pub mod graph;
 pub mod graphcal;
+pub mod hidemium;
 mod http_body;
 pub mod imap;
 mod invitation_card;
@@ -12452,6 +12453,8 @@ impl Core {
                         name,
                         color,
                         account_ids: Vec::new(),
+                        fingerprint: Default::default(),
+                        proxy: Default::default(),
                     };
                     settings.mail_profiles.push(profile.clone());
                     profile
@@ -12468,7 +12471,8 @@ impl Core {
         account_id: i64,
         profile_id: Option<String>,
     ) -> Result<Settings> {
-        self.db
+        let settings = self
+            .db
             .write(move |conn| {
                 if repo::accounts::get(conn, account_id)?.is_none() {
                     return Err(CoreError::NotFound(format!("account {account_id}")));
@@ -12502,7 +12506,9 @@ impl Core {
                 repo::settings::set(conn, &settings)?;
                 Ok(settings)
             })
-            .await
+            .await?;
+        self.apply_profile_identity(account_id, &settings).await?;
+        Ok(settings)
     }
 
     /// Set an account-specific marker color, or restore its generated color.
@@ -12516,7 +12522,8 @@ impl Core {
         let color = color
             .map(|color| normalize_mail_profile_color(&color))
             .transpose()?;
-        self.db
+        let settings = self
+            .db
             .write(move |conn| {
                 if repo::accounts::get(conn, account_id)?.is_none() {
                     return Err(CoreError::NotFound(format!("account {account_id}")));
@@ -12535,13 +12542,17 @@ impl Core {
                 repo::settings::set(conn, &settings)?;
                 Ok(settings)
             })
-            .await
+            .await?;
+        self.refresh_profile_user_agents(&settings).await?;
+        Ok(settings)
     }
 
     /// Delete one local profile. Connected accounts and provider data remain.
     pub async fn delete_mail_profile(&self, profile_id: String) -> Result<Settings> {
         let profile_id = profile_id.trim().to_owned();
-        self.db
+        let forgotten = profile_id.clone();
+        let settings = self
+            .db
             .write(move |conn| {
                 let mut settings = repo::settings::get(conn)?;
                 let before = settings.mail_profiles.len();
@@ -12561,7 +12572,10 @@ impl Core {
                 repo::settings::set(conn, &settings)?;
                 Ok(settings)
             })
-            .await
+            .await?;
+        self.forget_mail_profile_secrets(&forgotten).await;
+        self.refresh_profile_user_agents(&settings).await?;
+        Ok(settings)
     }
 
     /// Keeps a search in the sidebar, or changes one kept there: its name,

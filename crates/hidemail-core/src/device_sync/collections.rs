@@ -901,6 +901,8 @@ fn apply_put(
                 name: name.to_owned(),
                 color: color.to_owned(),
                 account_ids,
+                fingerprint: Default::default(),
+                proxy: Default::default(),
             };
             if joining(conn)? {
                 adopt_profile_twin(settings, &mut profile);
@@ -920,7 +922,12 @@ fn apply_put(
                 .iter_mut()
                 .find(|existing| existing.id == profile.id)
             {
-                Some(existing) => *existing = profile,
+                Some(existing) => {
+                    // The browser identity and proxy stay on this device.
+                    profile.fingerprint = std::mem::take(&mut existing.fingerprint);
+                    profile.proxy = std::mem::take(&mut existing.proxy);
+                    *existing = profile;
+                }
                 None => settings.mail_profiles.push(profile),
             }
             Ok(Outcome::Applied)
@@ -1798,6 +1805,8 @@ mod tests {
             name: "Work".into(),
             color: "#8b5cf6".into(),
             account_ids: vec![local],
+            fingerprint: Default::default(),
+            proxy: Default::default(),
         });
         repo::settings::set(&conn, &settings).unwrap();
         let profile = [3u8; 16];
@@ -2239,6 +2248,8 @@ mod tests {
             name: "Work".into(),
             color: "#8b5cf6".into(),
             account_ids: vec![account_id],
+            fingerprint: Default::default(),
+            proxy: Default::default(),
         });
         settings.active_mail_profile = Some("my-work".into());
         repo::settings::set(&conn, &settings).unwrap();

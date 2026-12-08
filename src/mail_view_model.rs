@@ -2380,6 +2380,8 @@ mod tests {
                 name: "Work".into(),
                 color: "#EA580C".into(),
                 account_ids: vec![1],
+                fingerprint: Default::default(),
+                proxy: Default::default(),
             }],
             active_profile: None,
             show_markers: true,

@@ -3086,6 +3086,68 @@ pub struct MailProfile {
     pub color: String,
     #[serde(default)]
     pub account_ids: Vec<i64>,
+    /// The browser identity the profile's accounts present: the Hidemium
+    /// profile they sign in through, and the User-Agent of their requests.
+    #[serde(default, skip_serializing_if = "ProfileFingerprint::is_empty")]
+    pub fingerprint: ProfileFingerprint,
+    /// The proxy the profile's accounts connect through.
+    #[serde(default, skip_serializing_if = "ProfileProxy::is_app")]
+    pub proxy: ProfileProxy,
+}
+
+/// A mail profile's browser identity, as Hidemium describes a profile.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileFingerprint {
+    /// The linked Hidemium profile, or empty for none.
+    #[serde(default)]
+    pub hidemium_uuid: String,
+    /// The Hidemium profile's name, as shown.
+    #[serde(default)]
+    pub hidemium_name: String,
+    /// `win`, `mac`, `lin`, `android` or `ios`.
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default)]
+    pub platform_version: String,
+    /// `chrome`, `edge`, `opera`, `brave`, `firefox`…
+    #[serde(default)]
+    pub browser: String,
+    /// The browser core's major version, as in `150`.
+    #[serde(default)]
+    pub core_version: String,
+    #[serde(default)]
+    pub browser_version: String,
+    /// The User-Agent the profile's accounts send over HTTP; empty for the
+    /// app's own.
+    #[serde(default)]
+    pub user_agent: String,
+}
+
+impl ProfileFingerprint {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Which proxy a mail profile's accounts connect through. Passwords are in
+/// the keyring.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "use")]
+pub enum ProfileProxy {
+    /// The app's proxy setting.
+    #[default]
+    App,
+    /// A proxy typed in for the profile.
+    Own(crate::net::proxy::ManualProxy),
+    /// The proxy of the linked Hidemium profile, as read when it was saved.
+    Hidemium(crate::net::proxy::ManualProxy),
+}
+
+impl ProfileProxy {
+    pub fn is_app(&self) -> bool {
+        matches!(self, Self::App)
+    }
 }
 
 /// The reading surface follows the application unless explicitly overridden.

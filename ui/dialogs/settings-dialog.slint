@@ -57,6 +57,7 @@ import { RuleEditor } from "../components/rule-editor.slint";
 import { Badge } from "../components/badge.slint";
 import { EventReminderSettings } from "../components/event-reminder-settings.slint";
 import { EventReminders } from "../event-reminders.slint";
+import { ProfileIdentity, ProfileFingerprintTab, ProfileProxyTab } from "../profile-identity.slint";
 
 // Use the same focusable controls in both account-card layouts.
 component AccountActions inherits HorizontalLayout {
@@ -1304,6 +1305,8 @@ export component SettingsDialog inherits Rectangle {
         root.profile-editor-color = ProfilePalette.colors[mod(root.mail_profiles.length, ProfilePalette.colors.length)];
         root.profile-editor-custom-color = false;
         root.profile-editor-error = "";
+        ProfileIdentity.tab = 0;
+        ProfileIdentity.load(root.profile-editor-id);
         root.profile-editor-open = true;
     }
 
@@ -1314,6 +1317,8 @@ export component SettingsDialog inherits Rectangle {
         root.profile-editor-color = profile.color;
         root.profile-editor-custom-color = !ProfilePalette.is-preset(profile.color);
         root.profile-editor-error = "";
+        ProfileIdentity.tab = 0;
+        ProfileIdentity.load(root.profile-editor-id);
         root.profile-editor-open = true;
     }
 
@@ -5263,7 +5268,7 @@ export component SettingsDialog inherits Rectangle {
             profile-panel := Rectangle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                width: min(480px, parent.width - 24px);
+                width: min(560px, parent.width - 24px);
                 // Up to the content's height; taller content scrolls.
                 height: min(profile-content.preferred-height, parent.height - 24px);
                 background: root.surface;
@@ -5317,14 +5322,39 @@ export component SettingsDialog inherits Rectangle {
                             }
                             IconButton { width: LayoutMetrics.desktop-icon-button-size; height: LayoutMetrics.desktop-icon-button-size; icon: @image-url("../icons/lucide/outline/x.svg"); icon-color: root.secondary-text; ghost: true; hover-background: root.accent-soft; tooltip-text: @tr("Close"); clicked => { root.close-profile-editor(); } }
                         }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Button { height: LayoutMetrics.medium-control-height; text: @tr("General"); selected: ProfileIdentity.tab == 0; clicked => { ProfileIdentity.tab = 0; } }
+                            Button { height: LayoutMetrics.medium-control-height; text: @tr("Fingerprint"); selected: ProfileIdentity.tab == 1; clicked => { ProfileIdentity.tab = 1; } }
+                            Button { height: LayoutMetrics.medium-control-height; text: @tr("Proxy"); selected: ProfileIdentity.tab == 2; clicked => { ProfileIdentity.tab = 2; } }
+                        }
+                        if ProfileIdentity.tab == 1 : ProfileFingerprintTab {
+                            compact: root.compact;
+                            body-text: root.title-color;
+                            secondary-text: root.secondary-text;
+                            faint-text: root.faint-text;
+                            error-color: AppTheme.destructive;
+                            border-subtle: root.border-subtle;
+                            accent-soft: root.accent-soft;
+                        }
+                        if ProfileIdentity.tab == 2 : ProfileProxyTab {
+                            compact: root.compact;
+                            body-text: root.title-color;
+                            secondary-text: root.secondary-text;
+                            faint-text: root.faint-text;
+                            error-color: AppTheme.destructive;
+                        }
                         profile-name-field := FormField {
+                            visible: ProfileIdentity.tab == 0;
+                            height: ProfileIdentity.tab == 0 ? self.preferred-height : 0;
                             label: @tr("Profile name");
                             value <=> root.profile-editor-name;
                             placeholder: @tr("Personal or Work");
                             label-color: root.secondary-text;
                             edited(value) => { root.profile-editor-error = ""; }
                         }
-                        VerticalLayout {
+                        if ProfileIdentity.tab == 0 : VerticalLayout {
                             spacing: 8px;
                             Text { text: @tr("Color"); color: root.secondary-text; font-size: TypeScale.caption; font-weight: 600; }
                             HorizontalLayout {
@@ -5354,7 +5384,7 @@ export component SettingsDialog inherits Rectangle {
                                 edited(value) => { root.profile-editor-color = value; }
                             }
                         }
-                        VerticalLayout {
+                        if ProfileIdentity.tab == 0 : VerticalLayout {
                             spacing: 6px;
                             Text { text: @tr("Accounts"); color: root.secondary-text; font-size: TypeScale.caption; font-weight: 600; }
                             VerticalLayout {
@@ -5363,8 +5393,17 @@ export component SettingsDialog inherits Rectangle {
                                 accessible-label: @tr("Accounts");
                                 for member in root.profile_members : ProfileMemberChoice {
                                     member: member;
-                                    toggled => { member.checked = !member.checked; }
+                                    toggled => {
+                                        member.checked = !member.checked;
+                                        ProfileIdentity.members-changed();
+                                    }
                                 }
+                            }
+                            if ProfileIdentity.members-checked > 1 : Text {
+                                text: @tr("{} accounts share this profile's fingerprint and proxy, so mail servers can tell they belong together. Give each account its own profile to keep them apart.", ProfileIdentity.members-checked);
+                                color: AppTheme.destructive;
+                                font-size: TypeScale.caption;
+                                wrap: word-wrap;
                             }
                         }
                         if root.profile-editor-error != "" : Text { text: root.profile-editor-error; color: AppTheme.destructive; font-size: TypeScale.caption; wrap: word-wrap; }

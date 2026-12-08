@@ -743,6 +743,7 @@ mod tests {
                 scheduler: scheduler.clone(),
                 priorities: ResourcePriorities::default(),
                 budgets: Arc::default(),
+                owner: hidemail_core::net::proxy::Owner::App,
             };
             let started = Arc::new(AtomicBool::new(false));
             let release = Arc::new(AtomicBool::new(false));
@@ -816,6 +817,7 @@ mod tests {
                 scheduler,
                 priorities: ResourcePriorities::default(),
                 budgets: Arc::default(),
+                owner: hidemail_core::net::proxy::Owner::App,
             };
             provider.fetch(
                 9,

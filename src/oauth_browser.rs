@@ -18,6 +18,47 @@ pub(super) fn begin(
     Ok(())
 }
 
+/// Open the sign-in page in a Hidemium profile's browser instead, so the
+/// provider sees that profile's fingerprint and proxy.
+pub(super) fn begin_in_hidemium(
+    app: slint::Weak<AppWindow>,
+    url: String,
+    uuid: String,
+) -> Result<(), String> {
+    let link = url.clone();
+    app.upgrade_in_event_loop(move |app| {
+        if app.get_oauth_in_progress() {
+            app.set_oauth_authorization_url(link.into());
+            app.set_oauth_browser_error(false);
+        }
+    })
+    .map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        let opened = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| error.to_string())
+            .and_then(|runtime| {
+                runtime
+                    .block_on(hidemail_core::hidemium::open_url(&uuid, &url))
+                    .map_err(|error| error.to_string())
+            });
+        let _ = app.upgrade_in_event_loop(move |app| {
+            if let Err(error) = opened
+                && app.get_oauth_in_progress()
+                && app.get_oauth_authorization_url().as_str() == url
+            {
+                app.set_oauth_browser_error(true);
+                app.set_sync_status(UiMessage::detail(
+                    "Could not open the Hidemium profile: {}",
+                    error,
+                ));
+            }
+        });
+    });
+    Ok(())
+}
+
 fn launch(app: slint::Weak<AppWindow>, url: String, opener: ExternalUrlOpener) {
     std::thread::spawn(move || {
         let failed = opener.open_authorization(&url).is_err();

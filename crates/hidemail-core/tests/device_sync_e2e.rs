@@ -483,6 +483,8 @@ async fn a_profile_takes_an_account_that_arrives_with_it() {
         name: "Work".into(),
         color: "#3366ff".into(),
         account_ids: vec![work],
+        fingerprint: Default::default(),
+        proxy: Default::default(),
     }];
     laptop.set_settings(settings).await.unwrap();
     laptop

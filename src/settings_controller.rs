@@ -1084,6 +1084,16 @@ pub(super) fn register_settings_preference_callbacks(
                 return Default::default();
             }
         };
+        // The Fingerprint and Proxy tabs, given to the accounts below as
+        // they join.
+        let identity_failure = crate::profile_identity::save(
+            &app,
+            &core.file_core(),
+            &runtime_for_profiles,
+            &profile.id,
+            &profile.name,
+        )
+        .err();
         // The editor's checked accounts become the profile's accounts.
         let members = app.get_profile_members();
         let mut failure = None;
@@ -1107,12 +1117,16 @@ pub(super) fn register_settings_preference_callbacks(
             &runtime_for_profiles,
             &settings,
         );
-        match failure {
-            Some(error) => app.set_sync_status(UiMessage::detail(
+        match (identity_failure, failure) {
+            (Some(error), _) => app.set_sync_status(UiMessage::detail(
+                "Profile saved, but not its fingerprint or proxy: {}",
+                error,
+            )),
+            (None, Some(error)) => app.set_sync_status(UiMessage::detail(
                 "Could not update account profile: {}",
                 error,
             )),
-            None => app.set_sync_status(UiMessage::plain("Profile saved.")),
+            (None, None) => app.set_sync_status(UiMessage::plain("Profile saved.")),
         }
         profile.id.into()
     });

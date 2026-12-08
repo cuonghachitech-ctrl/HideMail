@@ -789,12 +789,12 @@ mod tests {
 
     #[test]
     fn links_open_each_apps_own_review() {
-        let launch = launch("/opt/HideMail/hidemail");
+        let launch = launch("/opt/Hide Mail/hidemail");
         let vscode = Client::VsCode.install_url(&launch).unwrap();
         let json = vscode.strip_prefix("vscode:mcp/install?").unwrap();
         assert!(!json.contains(' ') && !json.contains('{'));
         assert!(json.contains("%22name%22%3A%22hidemail%22"));
-        assert!(json.contains("%2Fopt%2FHideMail%20Mail%2Fhidemail"));
+        assert!(json.contains("%2Fopt%2FHide%20Mail%2Fhidemail"));
 
         let lm_studio = Client::LmStudio.install_url(&launch).unwrap();
         let config = lm_studio
@@ -810,7 +810,7 @@ mod tests {
         let entry: Value = serde_json::from_slice(&decoded).unwrap();
         assert_eq!(
             entry,
-            json!({ "command": "/opt/HideMail/hidemail", "args": ["mcp"] })
+            json!({ "command": "/opt/Hide Mail/hidemail", "args": ["mcp"] })
         );
         assert_eq!(Client::Zed.install_url(&launch), None);
     }
@@ -834,8 +834,8 @@ mod tests {
         assert_eq!(shell_word("/usr/bin/hidemail"), "/usr/bin/hidemail");
         if !cfg!(windows) {
             assert_eq!(
-                shell_word("/Applications/HideMail.app/x"),
-                "'/Applications/HideMail.app/x'"
+                shell_word("/Applications/Hide Mail.app/x"),
+                "'/Applications/Hide Mail.app/x'"
             );
             assert_eq!(shell_word("it's"), r"'it'\''s'");
         }

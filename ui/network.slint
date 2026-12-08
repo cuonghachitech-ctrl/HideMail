@@ -98,7 +98,7 @@ export global Network {
 }
 
 // A field with its name above it, which stays when the field is filled.
-component Field inherits VerticalLayout {
+export component Field inherits VerticalLayout {
     in property <string> label;
     in property <string> placeholder;
     in property <bool> secret: false;
@@ -123,7 +123,7 @@ component Field inherits VerticalLayout {
 }
 
 // The kind, server and sign-in of a proxy typed in.
-component ProxyFields inherits VerticalLayout {
+export component ProxyFields inherits VerticalLayout {
     in property <bool> compact;
     in property <color> body-text;
     in property <color> secondary-text;

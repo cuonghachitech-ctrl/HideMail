@@ -213,13 +213,13 @@ fn bitmap_strike_fonts() -> [(parley::fontique::Blob<u8>, &'static str); 2] {
             Blob::new(Arc::new(
                 include_bytes!("../../resources/test-fonts/BitmapStrikes-EBDT.ttf").as_slice(),
             ) as _),
-            "HideMail EBDT Strikes Test",
+            "Flectar EBDT Strikes Test",
         ),
         (
             Blob::new(Arc::new(
                 include_bytes!("../../resources/test-fonts/BitmapStrikes-CBDT.ttf").as_slice(),
             ) as _),
-            "HideMail CBDT Strikes Test",
+            "Flectar CBDT Strikes Test",
         ),
     ]
 }

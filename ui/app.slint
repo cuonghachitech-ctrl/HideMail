@@ -15,6 +15,7 @@ export { Translation, TranslationLanguage } from "translation.slint";
 export { Ai, AiPromptRow } from "ai.slint";
 export { AiSummary } from "ai-summary.slint";
 export { Network, AccountProxyRow } from "network.slint";
+export { ProfileIdentity, HidemiumProfileRow } from "profile-identity.slint";
 export { LinkServices, LinkServiceRow } from "link-services.slint";
 export { RendererSettings } from "renderer-settings.slint";
 export { WindowChrome } from "window-chrome.slint";
@@ -520,6 +521,8 @@ export global I18n {
         if (key == "Profile changes require local mail data.") { return @tr("Profile changes require local mail data."); }
         if (key == "Profile saved.") { return @tr("Profile saved."); }
         if (key == "Could not save profile: {}") { return @tr("Could not save profile: {}", argument); }
+        if (key == "Profile saved, but not its fingerprint or proxy: {}") { return @tr("Profile saved, but not its fingerprint or proxy: {}", argument); }
+        if (key == "Could not open the Hidemium profile: {}") { return @tr("Could not open the Hidemium profile: {}", argument); }
         if (key == "Account profile updated.") { return @tr("Account profile updated."); }
         if (key == "Account color changes require local mail data.") { return @tr("Account color changes require local mail data."); }
         if (key == "Account color updated.") { return @tr("Account color updated."); }

@@ -310,6 +310,54 @@ pub fn system_changed() {
     GENERATION.fetch_add(1, Ordering::AcqRel);
 }
 
+/// The User-Agent each account's HTTP requests send in place of the app's,
+/// as the browser of its mail profile would, and the one of the account
+/// being added.
+fn user_agents() -> &'static RwLock<(HashMap<i64, String>, Option<String>)> {
+    static AGENTS: OnceLock<RwLock<(HashMap<i64, String>, Option<String>)>> = OnceLock::new();
+    AGENTS.get_or_init(Default::default)
+}
+
+/// Give an account's HTTP requests this User-Agent, or the app's for `None`.
+/// HTTP clients built before are built again.
+pub fn set_user_agent(account_id: i64, user_agent: Option<String>) {
+    let user_agent = user_agent.filter(|agent| !agent.trim().is_empty());
+    let mut agents = user_agents()
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let changed = match user_agent {
+        Some(agent) => agents.0.insert(account_id, agent.clone()) != Some(agent),
+        None => agents.0.remove(&account_id).is_some(),
+    };
+    if changed {
+        GENERATION.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+/// Give the account being added this User-Agent, or the app's for `None`.
+pub fn set_setup_user_agent(user_agent: Option<String>) {
+    let user_agent = user_agent.filter(|agent| !agent.trim().is_empty());
+    let mut agents = user_agents()
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if agents.1 != user_agent {
+        agents.1 = user_agent;
+        GENERATION.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+/// The User-Agent `owner`'s HTTP requests send, when it isn't the app's.
+pub fn user_agent_for(owner: Owner) -> Option<String> {
+    let agents = user_agents()
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    match owner {
+        Owner::App => None,
+        Owner::Account(id) => agents.0.get(&id).cloned(),
+        Owner::Setup => agents.1.clone(),
+    }
+}
+
 /// An HTTP client shared by the requests of each owner, built again after the
 /// proxy settings change. The client's idle connections go with it, so none
 /// opened before a change is used after it.
@@ -340,7 +388,11 @@ impl SharedClient {
         if let Some((_, _, client)) = clients.iter().find(|(known, ..)| *known == owner) {
             return Ok(client.clone());
         }
-        let client = (self.build)(super::http_builder(owner)).build()?;
+        let mut builder = (self.build)(super::http_builder(owner));
+        if let Some(user_agent) = user_agent_for(owner) {
+            builder = builder.user_agent(user_agent);
+        }
+        let client = builder.build()?;
         clients.push((owner, generation, client.clone()));
         Ok(client)
     }

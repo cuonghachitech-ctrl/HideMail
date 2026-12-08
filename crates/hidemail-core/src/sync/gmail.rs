@@ -196,7 +196,12 @@ impl GmailApi {
             // user agent too. Every body read here is bounded after
             // decompression.
             .gzip(true)
-            .user_agent(concat!("HideMail/", env!("CARGO_PKG_VERSION"), " (gzip)"))
+            .user_agent(
+                crate::net::proxy::user_agent_for(account.proxy_owner()).map_or_else(
+                    || concat!("HideMail/", env!("CARGO_PKG_VERSION"), " (gzip)").to_owned(),
+                    |agent| format!("{agent} (gzip)"),
+                ),
+            )
             .build()
             .map_err(|error| CoreError::Network(error.to_string()))?;
         Ok(Self {

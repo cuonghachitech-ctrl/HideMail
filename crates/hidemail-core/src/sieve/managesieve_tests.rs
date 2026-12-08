@@ -100,7 +100,7 @@ async fn scripts_are_listed_read_stored_and_activated_over_tls() {
     steps.extend([
         reply(
             "LISTSCRIPTS",
-            "\"roundcube\" ACTIVE\r\n{12}\r\nhidemail\r\nOK\r\n",
+            "\"roundcube\" ACTIVE\r\n{8}\r\nhidemail\r\nOK\r\n",
         ),
         reply(
             "GETSCRIPT \"roundcube\"",
