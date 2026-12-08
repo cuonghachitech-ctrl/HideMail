@@ -10,12 +10,16 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
-/// Whose connection this is: one account's, or the app's own, such as
-/// remote images or the update check.
+/// Whose connection this is: one account's, the app's own, such as the
+/// update check, or an account being added that has no id yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Owner {
     App,
     Account(i64),
+    /// The account being signed in or added: its sign-in, server checks and
+    /// discovery. It follows the proxy chosen for it with [`set_setup`], or
+    /// the app's while none is.
+    Setup,
 }
 
 /// The app's proxy setting, with its password.
@@ -73,6 +77,7 @@ pub enum AccountOverride {
 struct Config {
     app: AppProxy,
     accounts: HashMap<i64, AccountOverride>,
+    setup: Option<AccountOverride>,
 }
 
 fn config() -> &'static RwLock<Arc<Config>> {
@@ -104,9 +109,10 @@ fn update(change: impl FnOnce(&mut Config)) {
     let mut next = Config {
         app: guard.app.clone(),
         accounts: guard.accounts.clone(),
+        setup: guard.setup.clone(),
     };
     change(&mut next);
-    if next.app != guard.app || next.accounts != guard.accounts {
+    if next.app != guard.app || next.accounts != guard.accounts || next.setup != guard.setup {
         *guard = Arc::new(next);
         GENERATION.fetch_add(1, Ordering::AcqRel);
     }
@@ -182,6 +188,39 @@ pub fn set_account(account_id: i64, proxy: Option<AccountOverride>) {
     });
 }
 
+/// Give the account being added its own choice, or `None` to follow the
+/// app, as it does once added unless it keeps this choice.
+pub fn set_setup(proxy: Option<AccountOverride>) {
+    update(|config| config.setup = proxy);
+}
+
+/// The choice in force for the account being added.
+pub fn setup_in_force() -> Option<AccountOverride> {
+    current().setup.clone()
+}
+
+/// While it lives, the account being signed in follows the choice of an
+/// account that exists, as when it signs in again; the choice before comes
+/// back when it's dropped.
+pub struct SetupAs {
+    before: Option<AccountOverride>,
+}
+
+impl SetupAs {
+    pub fn account(account_id: i64) -> Self {
+        let before = setup_in_force();
+        let own = current().accounts.get(&account_id).cloned();
+        set_setup(own);
+        Self { before }
+    }
+}
+
+impl Drop for SetupAs {
+    fn drop(&mut self) {
+        set_setup(self.before.take());
+    }
+}
+
 /// What a connection from `owner` follows, apart from the system's settings.
 enum Choice {
     Route(Route),
@@ -194,12 +233,15 @@ impl Config {
         if Bypass::default().skips(host) {
             return Choice::Route(Route::Direct);
         }
-        if let Owner::Account(id) = owner {
-            match self.accounts.get(&id) {
-                Some(AccountOverride::Direct) => return Choice::Route(Route::Direct),
-                Some(AccountOverride::Own(manual)) => return Choice::Route(manual.route(host)),
-                None => {}
-            }
+        let own = match owner {
+            Owner::Account(id) => self.accounts.get(&id),
+            Owner::Setup => self.setup.as_ref(),
+            Owner::App => None,
+        };
+        match own {
+            Some(AccountOverride::Direct) => return Choice::Route(Route::Direct),
+            Some(AccountOverride::Own(manual)) => return Choice::Route(manual.route(host)),
+            None => {}
         }
         match &self.app {
             AppProxy::Direct => Choice::Route(Route::Direct),
@@ -327,6 +369,36 @@ mod tests {
     }
 
     #[test]
+    fn the_account_being_added_follows_its_own_choice() {
+        let socks = manual(ProxyKind::Socks5, "app.proxy", "", "");
+        let own = manual(ProxyKind::Socks5, "new-account.proxy", "", "");
+        let mut config = Config {
+            app: AppProxy::Manual(socks.clone()),
+            accounts: HashMap::new(),
+            setup: None,
+        };
+        // Without a choice of its own it follows the app, as before.
+        assert_eq!(
+            config.mail_routes(Owner::Setup, "imaps", "imap.gmail.com", 993),
+            [Route::Proxy(socks.server.clone())]
+        );
+        config.setup = Some(AccountOverride::Own(own.clone()));
+        assert_eq!(
+            config.mail_routes(Owner::Setup, "imaps", "imap.gmail.com", 993),
+            [Route::Proxy(own.server.clone())]
+        );
+        assert_eq!(
+            config.http_proxy(Owner::Setup, &url("https://oauth2.googleapis.com/token")),
+            own.server.url()
+        );
+        // The app's own connections don't take it.
+        assert_eq!(
+            config.http_proxy(Owner::App, &url("https://example.com/")),
+            socks.server.url()
+        );
+    }
+
+    #[test]
     fn owners_follow_the_app_or_their_own_choice() {
         let socks = manual(ProxyKind::Socks5, "socks.proxy", "ana", "intranet.example");
         let config = Config {
@@ -338,6 +410,7 @@ mod tests {
                     AccountOverride::Own(manual(ProxyKind::Http, "own.proxy", "", "")),
                 ),
             ]),
+            setup: None,
         };
 
         let through_socks = Route::Proxy(socks.server.clone());
@@ -400,6 +473,7 @@ mod tests {
                 8,
                 AccountOverride::Own(manual(ProxyKind::Http, "own.proxy", "", "")),
             )]),
+            setup: None,
         };
         assert_eq!(
             config.http_proxy(Owner::App, &url("http://127.0.0.1:8080/")),
@@ -425,6 +499,7 @@ mod tests {
                 Some("p:w/d".into()),
             )),
             accounts: HashMap::new(),
+            setup: None,
         };
         let proxy = config
             .http_proxy(Owner::App, &url("https://example.com/"))

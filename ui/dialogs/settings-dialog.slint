@@ -3,7 +3,7 @@ import { Tabs } from "../components/tabs.slint";
 import { LargeFilesCard } from "../link-services.slint";
 import { TranslationPage } from "../translation.slint";
 import { AiPage } from "../ai.slint";
-import { NetworkPage } from "../network.slint";
+import { NetworkPage, SetupProxySection } from "../network.slint";
 import { InvitationSettings } from "../invitation-settings.slint";
 import { RendererSettings } from "../renderer-settings.slint";
 import { WindowChrome } from "../window-chrome.slint";
@@ -3082,6 +3082,25 @@ export component SettingsDialog inherits Rectangle {
                                     hover-background: AppTheme.destructive.with-alpha(0.12);
                                     tooltip-text: @tr("Delete profile");
                                     clicked => { root.confirm-profile-removal(profile); }
+                                }
+                            }
+                            // The proxy of the next account added.
+                            Rectangle {
+                                height: setup-proxy.preferred-height + 28px;
+                                background: root.surface;
+                                border-radius: LayoutMetrics.container-radius;
+                                border-width: 1px;
+                                border-color: root.border-subtle;
+                                setup-proxy := SetupProxySection {
+                                    x: 14px;
+                                    y: 14px;
+                                    width: parent.width - 28px;
+                                    compact: root.compact;
+                                    enabled: !root.account_setup_in_progress && !root.oauth_in_progress;
+                                    body-text: root.body-text;
+                                    secondary-text: root.muted-text;
+                                    faint-text: root.faint-text;
+                                    error-color: AppTheme.destructive;
                                 }
                             }
                             Rectangle {

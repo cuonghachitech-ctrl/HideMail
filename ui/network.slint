@@ -79,6 +79,22 @@ export global Network {
     // This device is on a metered connection now, as its system tells.
     in property <bool> metered;
     callback save-pause-when-metered(bool);
+
+    // ---- The account being added ----
+
+    // Its sign-in, server checks and discovery go through this proxy, and
+    // the account keeps it once added. Off, it follows the app's proxy.
+    in-out property <bool> setup-own: false;
+    // 0 SOCKS5, 1 HTTP.
+    in-out property <int> setup-kind-index: 0;
+    in-out property <string> setup-host;
+    in-out property <string> setup-port;
+    in-out property <string> setup-user;
+    in-out property <string> setup-password;
+    // Why the proxy typed in can't be used yet, or "".
+    in property <string> setup-error;
+    // A field changed: the proxy applies at once, before discovery runs.
+    callback setup-changed();
 }
 
 // A field with its name above it, which stays when the field is filled.
@@ -494,5 +510,48 @@ export component NetworkPage inherits VerticalLayout {
                 }
             }
         }
+    }
+}
+
+// The proxy of the account being added, on the screens that add one.
+export component SetupProxySection inherits VerticalLayout {
+    in property <bool> compact: false;
+    in property <color> body-text;
+    in property <color> secondary-text;
+    in property <color> faint-text;
+    in property <color> error-color;
+    in property <bool> enabled: true;
+    spacing: 8px;
+
+    SettingsSwitchRow {
+        compact: root.compact;
+        enabled: root.enabled;
+        title: @tr("Use a proxy for this account");
+        description: @tr("Its sign-in and all of its mail go through this proxy. Each account can have its own.");
+        checked <=> Network.setup-own;
+        title-color: root.body-text;
+        description-color: root.faint-text;
+        toggled(on) => { Network.setup-changed(); }
+    }
+    if Network.setup-own : ProxyFields {
+        compact: true;
+        body-text: root.body-text;
+        secondary-text: root.secondary-text;
+        faint-text: root.faint-text;
+        password-saved: false;
+        kind-index <=> Network.setup-kind-index;
+        host <=> Network.setup-host;
+        port <=> Network.setup-port;
+        user <=> Network.setup-user;
+        password <=> Network.setup-password;
+        edited => { Network.setup-changed(); }
+    }
+    if Network.setup-own && Network.setup-error != "" : Text {
+        text: Network.setup-error == "host" ? @tr("Enter the proxy's server.")
+            : Network.setup-error == "port" ? @tr("Enter a port from 1 to 65535.")
+            : Network.setup-error;
+        color: root.error-color;
+        font-size: TypeScale.caption;
+        wrap: word-wrap;
     }
 }

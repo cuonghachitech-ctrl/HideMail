@@ -3002,6 +3002,13 @@ impl Core {
             }
             return Err(error);
         }
+        // A new account keeps the proxy it was checked through, before its
+        // first connection opens.
+        if is_new_account && let Err(error) = self.keep_setup_proxy(id).await {
+            self.rollback_incomplete_account_credentials(id).await;
+            return Err(error);
+        }
+
         // A new or changed password goes to the user's other devices.
         self.share_fresh_sign_in(id).await;
 
@@ -3231,6 +3238,13 @@ impl Core {
             })
             .await?;
 
+        // The account keeps the proxy it signed in through, before its first
+        // connection opens.
+        if let Err(error) = self.keep_setup_proxy(id).await {
+            self.rollback_incomplete_account_credentials(id).await;
+            return Err(error);
+        }
+
         if let Err(error) = self
             .tokens
             .store_initial(
@@ -3300,6 +3314,9 @@ impl Core {
             Provider::Generic => return Err(CoreError::Auth("not an oauth provider".into())),
         };
         credentials::check_available_async(self.credentials.clone()).await?;
+        // Signing in again goes through the account's own proxy, as its mail
+        // does, and the choice for an account being added comes back after.
+        let _setup = net::proxy::SetupAs::account(account_id);
         let outcome = tokio::select! {
             // Hint the provider at the account being repaired so the browser
             // preselects it instead of silently reusing whatever session is
@@ -4855,7 +4872,12 @@ impl Core {
             .ok_or_else(|| CoreError::NotFound("message names no way to unsubscribe".into()))?;
         match plan {
             unsubscribe::UnsubscribePlan::OneClick { url } => {
-                match unsubscribe::post_one_click(&url).await {
+                match unsubscribe::post_one_click(
+                    crate::net::proxy::Owner::Account(detail.account_id),
+                    &url,
+                )
+                .await
+                {
                     Ok(()) => {
                         tracing::info!(message_id, %url, "one-click unsubscribe accepted");
                         Ok(UnsubscribeOutcome::OneClick)

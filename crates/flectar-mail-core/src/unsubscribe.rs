@@ -88,14 +88,16 @@ const ONE_CLICK_FORM: &str = "--flectar-one-click\r\nContent-Disposition: form-d
 
 /// Perform the RFC 8058 one-click POST. Success is a 2xx only: no redirects
 /// are followed (the endpoint must not require them) and no cookies are sent.
-pub async fn post_one_click(url: &str) -> Result<()> {
+/// It goes through the proxy of `owner`, the account the list writes to: the
+/// address names the account, so another route would tie the two together.
+pub async fn post_one_click(owner: crate::net::proxy::Owner, url: &str) -> Result<()> {
     let url = validated_public_https_url(url)?;
     let mut client = crate::net::tls::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(20))
         .user_agent(concat!("flectar-mail/", env!("CARGO_PKG_VERSION")));
-    match crate::net::proxy::http_proxy(crate::net::proxy::Owner::App, &url) {
+    match crate::net::proxy::http_proxy(owner, &url) {
         // The proxy looks the name up. Looking it up here as well would send
         // the lookup past the proxy, so only an address in the URL is checked.
         Some(proxy) => {

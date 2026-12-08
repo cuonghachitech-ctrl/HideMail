@@ -384,7 +384,7 @@ pub async fn connect(config: &AccountConfig, secret: &str) -> Result<ConnectedCl
     .await
 }
 
-/// Connect through the app's proxy settings.
+/// Connect through the proxy of the account being added.
 pub async fn connect_with(
     email: &str,
     username: &str,
@@ -393,7 +393,7 @@ pub async fn connect_with(
     preferred_account_id: Option<&str>,
 ) -> Result<ConnectedClient> {
     connect_as(
-        Owner::App,
+        Owner::Setup,
         email,
         username,
         secret,

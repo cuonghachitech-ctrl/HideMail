@@ -1792,7 +1792,9 @@ pub(super) fn schedule_profile_avatar_fetches(
         let loader = loader.clone();
         let tx = tx.clone();
         runtime.spawn(async move {
-            let images = loader.load(&source_url, pixel_sides.0, pixel_sides.1).await;
+            let images = loader
+                .load(account_id, &source_url, pixel_sides.0, pixel_sides.1)
+                .await;
             let _ = tx
                 .send(ProfileAvatarUpdate {
                     account_id,

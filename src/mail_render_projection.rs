@@ -343,6 +343,9 @@ pub(super) fn apply_email(
     ui.set_email_links(ModelRc::default());
     reader.set_items(ModelRc::default());
     reader.set_images(ModelRc::default());
+    email_renderer
+        .borrow_mut()
+        .set_image_account(email.account_id);
     let prepare_result = email_renderer
         .borrow()
         .prepare_email_html(html, allow_remote_images);

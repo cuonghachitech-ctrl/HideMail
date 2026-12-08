@@ -228,8 +228,12 @@ impl ProfileAvatarLoader {
         Ok(Self { cache_dir })
     }
 
+    /// The picture of account `account_id`, fetched through that account's
+    /// proxy: the address of the picture belongs to the account, so fetching
+    /// it another way would tie the account to that route.
     pub async fn load(
         &self,
+        account_id: i64,
         source_url: &str,
         small_pixel_side: u32,
         regular_pixel_side: u32,
@@ -249,7 +253,7 @@ impl ProfileAvatarLoader {
         }
 
         let response = AVATAR_HTTP
-            .get(Owner::App)
+            .get(Owner::Account(account_id))
             .ok()?
             .get(source_url)
             .send()

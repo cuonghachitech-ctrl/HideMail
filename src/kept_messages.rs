@@ -254,6 +254,7 @@ pub(super) fn reconcile(app: &AppWindow, state: &mut InboxState, active: i32) {
             (height as f32 * scale).ceil() as u32,
             scale,
         );
+        kept.renderer.set_image_account(message.account_id);
         match kept.renderer.prepare_email_html(&html, allow_remote) {
             Ok(prepared) => kept.renderer.set_email(prepared),
             Err(error) => {

@@ -98,6 +98,10 @@ fn forget_resource(ledger: &ResourceLedger, id: usize, url: &str) {
 
 struct LimitedImageProvider {
     ledger: ResourceLedger,
+    /// Whose route images take: the account the message belongs to, as its
+    /// tracking pixels name it.
+    #[cfg(feature = "remote-content")]
+    owner: flectar_mail_core::net::proxy::Owner,
     #[cfg(feature = "remote-content")]
     allow_remote: bool,
     waker: Arc<dyn NetWaker>,
@@ -112,7 +116,13 @@ pub fn email_image_provider_tracked(
     allow_remote: bool,
     ledger: ResourceLedger,
 ) -> Result<Arc<dyn NetProvider>, String> {
-    email_image_provider_prioritized(waker, allow_remote, ledger, ResourcePriorities::default())
+    email_image_provider_prioritized(
+        waker,
+        allow_remote,
+        ledger,
+        ResourcePriorities::default(),
+        flectar_mail_core::net::proxy::Owner::App,
+    )
 }
 
 pub fn email_image_provider_prioritized(
@@ -120,11 +130,14 @@ pub fn email_image_provider_prioritized(
     allow_remote: bool,
     ledger: ResourceLedger,
     priorities: ResourcePriorities,
+    owner: flectar_mail_core::net::proxy::Owner,
 ) -> Result<Arc<dyn NetProvider>, String> {
     #[cfg(not(feature = "remote-content"))]
-    let _ = allow_remote;
+    let _ = (allow_remote, owner);
     Ok(Arc::new(LimitedImageProvider {
         ledger,
+        #[cfg(feature = "remote-content")]
+        owner,
         #[cfg(feature = "remote-content")]
         allow_remote: allow_remote && cfg!(feature = "remote-content"),
         waker,
@@ -183,6 +196,8 @@ impl NetProvider for LimitedImageProvider {
         let scheduler = self.scheduler.clone();
         let priorities = self.priorities.clone();
         let budgets = Arc::clone(&self.budgets);
+        #[cfg(feature = "remote-content")]
+        let owner = self.owner;
         tokio::spawn(async move {
             let started = crate::renderer::render_timings_enabled().then(std::time::Instant::now);
             let work = async {
@@ -197,7 +212,7 @@ impl NetProvider for LimitedImageProvider {
                     match request.url.scheme() {
                         "data" => load_data_image(request.url.as_str()),
                         #[cfg(feature = "remote-content")]
-                        "http" | "https" => load_http_image(&request).await,
+                        "http" | "https" => load_http_image(&request, owner).await,
                         _ => None,
                     }
                 })
@@ -327,7 +342,10 @@ impl NetProvider for LimitedImageProvider {
 }
 
 #[cfg(feature = "remote-content")]
-async fn load_http_image(request: &Request) -> Option<Vec<u8>> {
+async fn load_http_image(
+    request: &Request,
+    owner: flectar_mail_core::net::proxy::Owner,
+) -> Option<Vec<u8>> {
     if request
         .signal
         .as_ref()
@@ -338,7 +356,7 @@ async fn load_http_image(request: &Request) -> Option<Vec<u8>> {
     let mut url = request.url.clone();
     let mut redirects = 0_u8;
     let response = loop {
-        let client = pinned_public_client(&url).await?;
+        let client = pinned_public_client(&url, owner).await?;
         let response = client.get(url.clone()).send().await.ok()?;
         if !response.status().is_redirection() {
             break response;
@@ -361,7 +379,7 @@ async fn load_http_image(request: &Request) -> Option<Vec<u8>> {
 /// which it keeps (#549).
 #[cfg(feature = "remote-content")]
 pub(crate) async fn load_picture(url: url::Url) -> Option<Vec<u8>> {
-    load_http_image(&Request::get(url)).await
+    load_http_image(&Request::get(url), flectar_mail_core::net::proxy::Owner::App).await
 }
 
 #[cfg(feature = "remote-content")]
@@ -420,13 +438,14 @@ async fn consume_http_image(
 /// here as well would send the lookup past the proxy, so only an address in
 /// the URL is checked.
 #[cfg(feature = "remote-content")]
-async fn pinned_public_client(url: &reqwest::Url) -> Option<reqwest::Client> {
+async fn pinned_public_client(
+    url: &reqwest::Url,
+    owner: flectar_mail_core::net::proxy::Owner,
+) -> Option<reqwest::Client> {
     if !safe_remote_url_shape(url) {
         return None;
     }
-    if let Some(proxy) =
-        flectar_mail_core::net::proxy::http_proxy(flectar_mail_core::net::proxy::Owner::App, url)
-    {
+    if let Some(proxy) = flectar_mail_core::net::proxy::http_proxy(owner, url) {
         return proxied_client(proxy);
     }
     let port = url.port_or_known_default()?;

@@ -589,14 +589,15 @@ pub async fn connect(host: &str, port: u16, creds: ImapCredentials) -> Result<Se
     .await
 }
 
-/// Connect as `settings` say, through the app's proxy.
+/// Connect as `settings` say, through the proxy of the account being
+/// added.
 pub async fn connect_with_settings(
     host: &str,
     port: u16,
     creds: ImapCredentials,
     settings: &crate::models::MailConnectionSettings,
 ) -> Result<Session> {
-    connect_as(net::proxy::Owner::App, host, port, creds, settings).await
+    connect_as(net::proxy::Owner::Setup, host, port, creds, settings).await
 }
 
 /// Connect as `settings` say, through the proxy of `owner`.

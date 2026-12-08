@@ -262,6 +262,9 @@ pub struct GpuEmailRenderer {
     remote_resources_enabled: bool,
     resource_poll_ticks: Arc<AtomicU8>,
     resource_notifier: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// Whose proxy the images of the message go through: the account it
+    /// belongs to, or the app's for anything else.
+    image_owner: flectar_mail_core::net::proxy::Owner,
 }
 
 impl Default for GpuEmailRenderer {
@@ -322,6 +325,7 @@ impl GpuEmailRenderer {
             remote_resources_enabled: false,
             resource_poll_ticks: Arc::new(AtomicU8::new(0)),
             resource_notifier: None,
+            image_owner: flectar_mail_core::net::proxy::Owner::App,
         }
     }
 
@@ -386,11 +390,36 @@ impl GpuEmailRenderer {
             allow_remote,
             self.resources.clone(),
             self.resource_priorities.clone(),
+            self.image_owner,
         )?);
         self.net_waker = Some(waker);
         self.remote_resources_enabled = allow_remote;
         self.resource_runtime = Some(runtime);
         Ok(())
+    }
+
+    /// Load the images of the messages prepared from now on through the
+    /// proxy of `account_id`, the account they belong to, so a tracking
+    /// picture sees the route the account's mail takes.
+    pub fn set_image_account(&mut self, account_id: i64) {
+        let owner = flectar_mail_core::net::proxy::Owner::Account(account_id);
+        if self.image_owner == owner {
+            return;
+        }
+        self.image_owner = owner;
+        if let Some(waker) = self.net_waker.as_ref() {
+            match crate::remote::email_image_provider_prioritized(
+                Arc::clone(waker),
+                self.remote_resources_enabled,
+                self.resources.clone(),
+                self.resource_priorities.clone(),
+                owner,
+            ) {
+                Ok(provider) => self.net_provider = Some(provider),
+                // Without a provider of the account, no image loads.
+                Err(_) => self.net_provider = None,
+            }
+        }
     }
 
     pub fn prepare_email_html(
@@ -411,6 +440,7 @@ impl GpuEmailRenderer {
                         true,
                         self.resources.clone(),
                         self.resource_priorities.clone(),
+                        self.image_owner,
                     )
                 })
                 .transpose()?

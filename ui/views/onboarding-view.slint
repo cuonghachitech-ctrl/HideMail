@@ -12,6 +12,7 @@ import { OAuthSetupDialog } from "../dialogs/oauth-setup-dialog.slint";
 import { AppTheme, LayoutMetrics } from "../design-system.slint";
 import { TypeScale } from "../typography.slint";
 import { SyncUi } from "../device-sync.slint";
+import { SetupProxySection } from "../network.slint";
 
 export component OnboardingView inherits Rectangle {
     in property <bool> compact: false;
@@ -179,6 +180,14 @@ export component OnboardingView inherits Rectangle {
                     horizontal-alignment: center;
                 }
                 Rectangle { height: 16px; }
+                SetupProxySection {
+                    compact: root.compact;
+                    enabled: !root.account-setup-in-progress && !root.oauth-in-progress;
+                    body-text: root.body-text;
+                    secondary-text: root.muted-text;
+                    faint-text: root.muted-text;
+                    error-color: AppTheme.destructive;
+                }
                 ProviderButton {
                     text: @tr("Continue with Gmail");
                     icon: @image-url("../icons/brand/gmail.svg");

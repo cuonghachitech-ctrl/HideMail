@@ -510,6 +510,68 @@ pub(super) fn install(
         }
     });
     ui.on_save_pause_when_metered(save_pause_when_metered);
+    let weak = app.as_weak();
+    ui.on_setup_changed(move || {
+        if let Some(app) = weak.upgrade() {
+            let _ = apply_setup(&app);
+        }
+    });
+}
+
+/// Hand the proxy chosen for the account being added to the core, so its
+/// sign-in, checks and discovery go through it. An incomplete proxy says
+/// why on the screen and in the error, and nothing that adds an account
+/// should go ahead then: it would leave another way.
+pub(super) fn apply_setup(app: &AppWindow) -> Result<(), ()> {
+    let ui = app.global::<Network>();
+    let fail = |reason: &str| {
+        ui.set_setup_error(reason.into());
+        Err(())
+    };
+    let (proxy, password) = if ui.get_setup_own() {
+        let host = ui.get_setup_host();
+        if host.trim().is_empty() {
+            return fail("host");
+        }
+        let Some(manual) = typed(
+            ui.get_setup_kind_index(),
+            host.as_str(),
+            ui.get_setup_port().as_str(),
+            ui.get_setup_user().as_str(),
+            "",
+        ) else {
+            return fail("port");
+        };
+        let password = ui.get_setup_password().to_string();
+        (AccountProxy::Own(manual), Some(password))
+    } else {
+        (AccountProxy::App, None)
+    };
+    let mut applied = Err(String::from("Flectar Mail isn't ready yet."));
+    with_core(|core, _, _| {
+        applied = core
+            .set_setup_proxy(proxy, password)
+            .map_err(|error| save_failure(&error).1);
+    });
+    match applied {
+        Ok(()) => {
+            ui.set_setup_error("".into());
+            Ok(())
+        }
+        Err(detail) => fail(&detail),
+    }
+}
+
+/// Empty the proxy fields once an account took them, so the next account
+/// added chooses its own.
+pub(super) fn reset_setup(app: &AppWindow) {
+    let ui = app.global::<Network>();
+    ui.set_setup_own(false);
+    ui.set_setup_host("".into());
+    ui.set_setup_port("".into());
+    ui.set_setup_user("".into());
+    ui.set_setup_password("".into());
+    ui.set_setup_error("".into());
 }
 
 /// Save whether downloads wait on a metered connection (#253).

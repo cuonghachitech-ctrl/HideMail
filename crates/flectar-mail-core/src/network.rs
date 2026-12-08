@@ -19,6 +19,14 @@ use std::time::Duration;
 /// The keyring owner of the app's own secrets.
 const APP: i64 = 0;
 
+/// The proxy chosen for the account being added, as Settings stores it,
+/// with its password.
+fn setup_choice() -> std::sync::MutexGuard<'static, Option<(AccountProxy, Option<String>)>> {
+    static CHOICE: std::sync::Mutex<Option<(AccountProxy, Option<String>)>> =
+        std::sync::Mutex::new(None);
+    CHOICE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// The app's proxy settings, as Settings shows them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NetworkSettings {
@@ -135,6 +143,23 @@ impl Core {
         proxy: AccountProxy,
         password: ProxyPassword,
     ) -> Result<()> {
+        if self
+            .save_account_network(account_id, proxy, password)
+            .await?
+        {
+            self.reopen_connections(&[account_id]).await;
+        }
+        Ok(())
+    }
+
+    /// Store and apply an account's choice without touching its
+    /// connections. Says whether the route in force changed.
+    async fn save_account_network(
+        &self,
+        account_id: i64,
+        proxy: AccountProxy,
+        password: ProxyPassword,
+    ) -> Result<bool> {
         let proxy = match proxy {
             AccountProxy::Own(manual) => AccountProxy::Own(checked_manual(manual)?),
             other => other,
@@ -164,9 +189,49 @@ impl Core {
             .await?;
         let before = proxy::generation();
         self.apply_account_proxy(account_id, &proxy).await;
-        if proxy::generation() != before {
-            self.reopen_connections(&[account_id]).await;
-        }
+        Ok(proxy::generation() != before)
+    }
+
+    /// Choose the proxy of the account being added: its sign-in, server
+    /// checks and discovery go through it, and the account keeps it once
+    /// added. `AccountProxy::App` follows the app's proxy, as before. The
+    /// password stays in memory until the account is saved.
+    pub fn set_setup_proxy(&self, proxy: AccountProxy, password: Option<String>) -> Result<()> {
+        let proxy = match proxy {
+            AccountProxy::Own(manual) => AccountProxy::Own(checked_manual(manual)?),
+            other => other,
+        };
+        let password = password.filter(|password| !password.is_empty());
+        let choice = match &proxy {
+            AccountProxy::App => None,
+            AccountProxy::Direct => Some(AccountOverride::Direct),
+            AccountProxy::Own(manual) => Some(AccountOverride::Own(Manual::new(
+                manual,
+                password.clone(),
+            ))),
+        };
+        proxy::try_refused_proxies_again();
+        proxy::set_setup(choice);
+        *setup_choice() = match proxy {
+            AccountProxy::App => None,
+            proxy => Some((proxy, password)),
+        };
+        Ok(())
+    }
+
+    /// Give a newly added account the proxy chosen while it was set up, before
+    /// its first connection opens.
+    pub(crate) async fn keep_setup_proxy(&self, account_id: i64) -> Result<()> {
+        let Some((proxy, password)) = setup_choice().clone() else {
+            return Ok(());
+        };
+        let password = password.map_or(ProxyPassword::Keep, ProxyPassword::Set);
+        self.save_account_network(account_id, proxy, password)
+            .await?;
+        // The next account added chooses its own: sharing one route would
+        // tie the two together.
+        *setup_choice() = None;
+        proxy::set_setup(None);
         Ok(())
     }
 

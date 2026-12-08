@@ -204,7 +204,7 @@ pub async fn authorize_with_broker(
         form.push(("scope".to_string(), cfg.scopes.join(" ")));
     }
 
-    let body = post_form(Owner::App, cfg.token_url, &form)
+    let body = post_form(Owner::Setup, cfg.token_url, &form)
         .await
         .inspect_err(
             |e| tracing::warn!(?provider, error = %e, "oauth: token endpoint unreachable"),
@@ -281,7 +281,8 @@ async fn google_identity_from_access_token(access_token: &str) -> Result<OAuthId
         picture: Option<String>,
     }
 
-    // Signing in belongs to no account yet, so it takes the app's proxy.
+    // Signing in belongs to no account yet, so it takes the proxy chosen
+    // for the account being added.
     static HTTP: SharedClient = SharedClient::new(|builder| {
         builder
             .connect_timeout(std::time::Duration::from_secs(10))
@@ -289,7 +290,7 @@ async fn google_identity_from_access_token(access_token: &str) -> Result<OAuthId
             .redirect(reqwest::redirect::Policy::none())
     });
     let http = HTTP
-        .get(Owner::App)
+        .get(Owner::Setup)
         .map_err(|error| CoreError::Network(format!("Google identity HTTP client: {error}")))?;
     let response = http
         .get("https://openidconnect.googleapis.com/v1/userinfo")

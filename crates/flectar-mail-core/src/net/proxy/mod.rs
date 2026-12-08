@@ -14,8 +14,8 @@ mod tunnel;
 
 pub use bypass::Bypass;
 pub use config::{
-    AccountOverride, AppProxy, Manual, Owner, SharedClient, generation, http_proxy, mail_routes,
-    set_account, set_app, set_system_source, system_changed,
+    AccountOverride, AppProxy, Manual, Owner, SetupAs, SharedClient, generation, http_proxy, mail_routes,
+    set_account, set_app, set_setup, set_system_source, setup_in_force, system_changed,
 };
 #[cfg(test)]
 pub(crate) use config::{account_in_force, app_in_force, test_turns};

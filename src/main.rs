@@ -5561,6 +5561,10 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             if update.finishes_account_setup {
                 app.set_account_setup_in_progress(false);
             }
+            // An account was added: it took the proxy chosen for it.
+            if update.accounts.is_some() && (update.finishes_account_setup || update.finishes_oauth) {
+                network::reset_setup(&app);
+            }
             if update.finishes_oauth {
                 app.set_oauth_in_progress(false);
                 app.set_oauth_authorization_url("".into());
@@ -7084,6 +7088,11 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let Some(app) = suggestion_app.upgrade() else {
             return;
         };
+        // Discovery asks servers about the address: only through the proxy
+        // the new account takes.
+        if network::apply_setup(&app).is_err() {
+            return;
+        }
         let state = suggestion_state.borrow();
         account_discovery::suggest(
             &app,
@@ -7107,6 +7116,12 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 return;
             };
             if app.get_account_setup_in_progress() {
+                return;
+            }
+            if network::apply_setup(&app).is_err() {
+                app.set_sync_status(UiMessage::plain(
+                    "Check the proxy for the new account, or turn it off.",
+                ));
                 return;
             }
             let unsupported = || {
@@ -7272,6 +7287,12 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         if app.get_oauth_in_progress() {
             app.set_sync_status(UiMessage::plain(
                 "Another browser authorization is already in progress; finish it or choose Cancel.",
+            ));
+            return;
+        }
+        if network::apply_setup(&app).is_err() {
+            app.set_sync_status(UiMessage::plain(
+                "Check the proxy for the new account, or turn it off.",
             ));
             return;
         }

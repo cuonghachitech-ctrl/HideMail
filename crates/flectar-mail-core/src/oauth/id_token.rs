@@ -501,7 +501,7 @@ fn oidc_http_client() -> Result<reqwest::Client> {
                 .redirect(reqwest::redirect::Policy::none())
                 .user_agent(concat!("Flectar-Mail/", env!("CARGO_PKG_VERSION")))
         });
-    HTTP.get(crate::net::proxy::Owner::App).map_err(|error| {
+    HTTP.get(crate::net::proxy::Owner::Setup).map_err(|error| {
         CoreError::Network(format!(
             "identity HTTP client configuration failed: {error}"
         ))

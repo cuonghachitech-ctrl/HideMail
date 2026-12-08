@@ -226,11 +226,11 @@ pub(crate) fn mail_host_domains(host: &str) -> Option<(String, String)> {
 /// proxy can't answer MX questions, so with one in the way the lookup would
 /// reveal the domain outside it, and the step is skipped.
 fn dns_allowed(domain: &str) -> bool {
-    let direct_mail = proxy::mail_routes(Owner::App, "imaps", domain, 993)
+    let direct_mail = proxy::mail_routes(Owner::Setup, "imaps", domain, 993)
         .iter()
         .all(|route| matches!(route, Route::Direct));
     let direct_web = url::Url::parse(&format!("https://autoconfig.{domain}/"))
-        .is_ok_and(|url| proxy::http_proxy(Owner::App, &url).is_none());
+        .is_ok_and(|url| proxy::http_proxy(Owner::Setup, &url).is_none());
     direct_mail && direct_web
 }
 
@@ -341,7 +341,7 @@ fn split_address(address: &str) -> Option<(String, String)> {
 }
 
 fn client() -> reqwest::Result<reqwest::Client> {
-    proxy::http_builder(Owner::App)
+    proxy::http_builder(Owner::Setup)
         // A lookup that starts on HTTPS never follows a redirect to plain
         // HTTP, so its file stays trusted. One that starts on HTTP is
         // untrusted wherever it ends.

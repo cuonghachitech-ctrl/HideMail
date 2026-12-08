@@ -1110,12 +1110,13 @@ impl AccountConfig {
     }
 
     /// Whose proxy settings the account's connections follow: its own once
-    /// it's saved, the app's while it's being set up.
+    /// it's saved, the one chosen for the account being added while it's
+    /// being set up.
     pub fn proxy_owner(&self) -> crate::net::proxy::Owner {
         if self.id > 0 {
             crate::net::proxy::Owner::Account(self.id)
         } else {
-            crate::net::proxy::Owner::App
+            crate::net::proxy::Owner::Setup
         }
     }
 }

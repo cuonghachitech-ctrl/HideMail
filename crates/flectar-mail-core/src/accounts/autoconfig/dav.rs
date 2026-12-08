@@ -205,7 +205,7 @@ fn registrable(host: &str) -> String {
 }
 
 fn probe_client() -> reqwest::Result<reqwest::Client> {
-    proxy::http_builder(Owner::App)
+    proxy::http_builder(Owner::Setup)
         // Each redirect is checked and followed below.
         .redirect(reqwest::redirect::Policy::none())
         .user_agent(concat!("Flectar-Mail/", env!("CARGO_PKG_VERSION")))
