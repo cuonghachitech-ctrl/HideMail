@@ -1,0 +1,472 @@
+// The Profiles screen: every profile with its account, Hidemium profile and
+// proxy, how the proxy is doing, and the rotating proxy gateway they can
+// share. `src/profiles_view.rs` fills and runs it.
+
+import { ScrollView } from "std-widgets.slint";
+import { Button } from "../components/button.slint";
+import { TypeScale } from "../typography.slint";
+import { AppTheme, LayoutMetrics } from "../design-system.slint";
+import { Field } from "../network.slint";
+import { FlushSelectRow } from "../components/settings-components.slint";
+import { ProfileIdentity } from "../profile-identity.slint";
+
+export struct ProfileCardRow {
+    id: string,
+    name: string,
+    color: color,
+    // The profile's account, as its address, or empty.
+    account: string,
+    // "gmail", "microsoft", "generic" or empty.
+    provider: string,
+    account-count: int,
+    hidemium: string,
+    // The proxy, never with its password.
+    proxy: string,
+    rotating: bool,
+    // 0 not checked, 1 checking, 2 live, 3 dead, 4 on the app's proxy.
+    status: int,
+    status-text: string,
+    expiry: string,
+    // 0 nothing known, 1 fine, 2 soon, 3 run out.
+    expiry-level: int,
+}
+
+export global ProfilesUi {
+    in property <[ProfileCardRow]> rows;
+    in property <int> dead: 0;
+    in property <int> expiring: 0;
+    in property <int> expired: 0;
+    in property <int> crowded: 0;
+    in property <bool> checking-all: false;
+    in property <string> status;
+    in property <bool> status-failed: false;
+
+    in-out property <bool> gateway-open: false;
+    in property <bool> gateway-set: false;
+    in-out property <int> gateway-kind-index: 0;
+    in-out property <string> gateway-host;
+    in-out property <string> gateway-port;
+    in-out property <string> gateway-user;
+    in-out property <string> gateway-password;
+    in property <bool> gateway-password-saved: false;
+    in-out property <string> gateway-format;
+    in-out property <string> gateway-expires;
+
+    callback refresh();
+    callback check(string);
+    callback check-all();
+    callback new-ip(string);
+    callback replace(string);
+    callback delete(string);
+    callback save-gateway();
+    callback remove-gateway();
+}
+
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <color> tone;
+    height: chip-text.preferred-height + 6px;
+    width: chip-text.preferred-width + 16px;
+    border-radius: self.height / 2;
+    background: root.tone.transparentize(0.85);
+    chip-text := Text {
+        text: root.text;
+        color: root.tone;
+        font-size: TypeScale.caption;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component Warning inherits Text {
+    in property <bool> serious: true;
+    color: self.serious ? AppTheme.destructive : AppTheme.secondary;
+    font-size: TypeScale.secondary;
+    wrap: word-wrap;
+}
+
+export component ProfilesView inherits Rectangle {
+    in property <bool> active: false;
+    in property <bool> compact: false;
+    in property <bool> google-available: false;
+    in property <bool> microsoft-available: false;
+    in property <bool> busy: false;
+    callback new-profile();
+    callback edit(ProfileCardRow);
+    // Add an account to this profile: "gmail", "microsoft" or "mail".
+    callback add-account(string, string);
+
+    private property <string> deleting;
+
+    background: AppTheme.page-bg;
+    // An account was added to a profile.
+    private property <int> joined: ProfileIdentity.joined;
+    changed joined => {
+        if root.active {
+            ProfilesUi.refresh();
+        }
+    }
+    changed active => {
+        if root.active {
+            ProfilesUi.refresh();
+        }
+    }
+    init => {
+        if root.active {
+            ProfilesUi.refresh();
+        }
+    }
+
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+        content := VerticalLayout {
+            padding: root.compact ? 14px : 28px;
+            padding-top: root.compact ? 14px : 24px;
+            spacing: 14px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: @tr("Profiles"); color: AppTheme.title; font-size: TypeScale.heading; font-weight: 700; }
+                    Text {
+                        text: @tr("One profile signs in one account, through its own Hidemium browser and proxy, so providers can't tie the accounts together.");
+                        color: AppTheme.faint;
+                        font-size: TypeScale.caption;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        height: LayoutMetrics.medium-control-height;
+                        width: max(110px, self.content-width);
+                        text: ProfilesUi.checking-all ? @tr("Checking…") : @tr("Check all");
+                        enabled: !ProfilesUi.checking-all;
+                        clicked => { ProfilesUi.check-all(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        height: LayoutMetrics.medium-control-height;
+                        width: max(130px, self.content-width);
+                        text: @tr("New profile");
+                        has-icon: true;
+                        icon: @image-url("../icons/lucide/outline/plus.svg");
+                        primary: true;
+                        clicked => { root.new-profile(); }
+                    }
+                }
+            }
+
+            // What needs looking at.
+            if ProfilesUi.dead + ProfilesUi.expiring + ProfilesUi.expired + ProfilesUi.crowded > 0 : Rectangle {
+                height: warnings.preferred-height;
+                border-radius: LayoutMetrics.container-radius;
+                background: AppTheme.destructive.transparentize(0.92);
+                border-width: 1px;
+                border-color: AppTheme.destructive.transparentize(0.6);
+                warnings := VerticalLayout {
+                    padding: 12px;
+                    spacing: 4px;
+                    if ProfilesUi.dead > 0 : Warning { text: @tr("{} profiles have a dead proxy: their accounts can't connect. Use New IP or Replace.", ProfilesUi.dead); }
+                    if ProfilesUi.expired > 0 : Warning { text: @tr("{} profiles have a proxy that has run out.", ProfilesUi.expired); }
+                    if ProfilesUi.expiring > 0 : Warning { serious: false; text: @tr("{} profiles have a proxy that runs out within 3 days, or is nearly out of data.", ProfilesUi.expiring); }
+                    if ProfilesUi.crowded > 0 : Warning { serious: false; text: @tr("{} profiles hold more than one account. Give each account a profile of its own.", ProfilesUi.crowded); }
+                }
+            }
+
+            if ProfilesUi.status != "" : Text {
+                text: ProfilesUi.status;
+                color: ProfilesUi.status-failed ? AppTheme.destructive : AppTheme.secondary;
+                font-size: TypeScale.secondary;
+                wrap: word-wrap;
+            }
+
+            // The rotating proxy gateway.
+            Rectangle {
+                height: gateway.preferred-height;
+                background: AppTheme.surface;
+                border-radius: LayoutMetrics.container-radius;
+                border-width: 1px;
+                border-color: AppTheme.border-subtle;
+                gateway := VerticalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            Text { text: @tr("Rotating proxy gateway"); color: AppTheme.heading; font-size: TypeScale.body; font-weight: 600; }
+                            Text {
+                                text: ProfilesUi.gateway-set
+                                    ? @tr("{}:{}. Profiles on the rotating proxy each get a session of their own.", ProfilesUi.gateway-host, ProfilesUi.gateway-port)
+                                    : @tr("Not set up. Paste your rotating package's gateway to give each profile a sticky session.");
+                                color: AppTheme.faint;
+                                font-size: TypeScale.caption;
+                                wrap: word-wrap;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(90px, self.content-width);
+                                text: ProfilesUi.gateway-open ? @tr("Close") : ProfilesUi.gateway-set ? @tr("Change") : @tr("Set up");
+                                clicked => { ProfilesUi.gateway-open = !ProfilesUi.gateway-open; }
+                            }
+                        }
+                    }
+                    if ProfilesUi.gateway-open : VerticalLayout {
+                        spacing: 8px;
+                        FlushSelectRow {
+                            title: @tr("Kind of proxy");
+                            description: @tr("The gateway's protocol.");
+                            choices: ["SOCKS5", "HTTP"];
+                            selected-index <=> ProfilesUi.gateway-kind-index;
+                            title-color: AppTheme.body;
+                            description-color: AppTheme.faint;
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Field { horizontal-stretch: 1; label: @tr("Server"); placeholder: "proxy.example.net"; label-color: AppTheme.secondary; text <=> ProfilesUi.gateway-host; }
+                            Field { width: 96px; label: @tr("Port"); placeholder: "9000"; label-color: AppTheme.secondary; text <=> ProfilesUi.gateway-port; }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Field { horizontal-stretch: 1; label: @tr("User name"); label-color: AppTheme.secondary; text <=> ProfilesUi.gateway-user; }
+                            Field {
+                                horizontal-stretch: 1;
+                                label: @tr("Password");
+                                placeholder: ProfilesUi.gateway-password-saved ? @tr("Saved") : "";
+                                label-color: AppTheme.secondary;
+                                secret: true;
+                                text <=> ProfilesUi.gateway-password;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Field {
+                                horizontal-stretch: 2;
+                                label: @tr("Session format");
+                                placeholder: "{user}-session-{session}";
+                                label-color: AppTheme.secondary;
+                                text <=> ProfilesUi.gateway-format;
+                            }
+                            Field {
+                                horizontal-stretch: 1;
+                                label: @tr("Expires on");
+                                placeholder: "2026-12-31";
+                                label-color: AppTheme.secondary;
+                                text <=> ProfilesUi.gateway-expires;
+                            }
+                        }
+                        Text {
+                            text: @tr("Write the user name as your provider names a sticky session, with user and session in braces, as in the example.");
+                            color: AppTheme.faint;
+                            font-size: TypeScale.caption;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: end;
+                            if ProfilesUi.gateway-set : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(90px, self.content-width);
+                                text: @tr("Remove");
+                                destructive: true;
+                                clicked => { ProfilesUi.remove-gateway(); }
+                            }
+                            Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(90px, self.content-width);
+                                text: @tr("Save");
+                                primary: true;
+                                clicked => { ProfilesUi.save-gateway(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ProfilesUi.rows.length == 0 : Rectangle {
+                height: empty-text.preferred-height + 32px;
+                background: AppTheme.surface-raised;
+                border-radius: LayoutMetrics.container-radius;
+                empty-text := Text {
+                    x: 16px;
+                    width: parent.width - 32px;
+                    text: @tr("No profiles yet. Make one for each account you add, with New profile.");
+                    color: AppTheme.secondary;
+                    font-size: TypeScale.secondary;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+            }
+
+            for row in ProfilesUi.rows : Rectangle {
+                height: card.preferred-height;
+                background: AppTheme.surface;
+                border-radius: LayoutMetrics.container-radius;
+                border-width: 1px;
+                border-color: row.status == 3 || row.expiry-level == 3 ? AppTheme.destructive.transparentize(0.4) : AppTheme.border-subtle;
+                card := HorizontalLayout {
+                    padding: 14px;
+                    spacing: 14px;
+                    Rectangle {
+                        width: 6px;
+                        border-radius: 3px;
+                        background: row.color;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: row.name; color: AppTheme.title; font-size: TypeScale.body-large; font-weight: 700; overflow: elide; vertical-alignment: center; }
+                            VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: row.status == 1 ? @tr("Checking…")
+                                        : row.status == 2 ? @tr("Live")
+                                        : row.status == 3 ? @tr("Dead")
+                                        : row.status == 4 ? @tr("App proxy")
+                                        : @tr("Not checked");
+                                    tone: row.status == 2 ? #16a34a : row.status == 3 ? AppTheme.destructive : AppTheme.secondary;
+                                }
+                            }
+                            if row.expiry-level >= 2 : VerticalLayout {
+                                alignment: center;
+                                Chip {
+                                    text: row.expiry-level == 3 ? @tr("Expired") : @tr("Expiring");
+                                    tone: row.expiry-level == 3 ? AppTheme.destructive : #d97706;
+                                }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+                        Text {
+                            text: row.account == "" ? @tr("No account yet")
+                                : row.account-count > 1 ? @tr("{} and {} more", row.account, row.account-count - 1)
+                                : row.provider == "gmail" ? @tr("{} · Gmail", row.account)
+                                : row.provider == "microsoft" ? @tr("{} · Outlook", row.account)
+                                : row.account;
+                            color: row.account == "" ? AppTheme.faint : AppTheme.body;
+                            font-size: TypeScale.secondary;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: row.hidemium == "" ? @tr("Hidemium: not linked") : @tr("Hidemium: {}", row.hidemium);
+                            color: AppTheme.secondary;
+                            font-size: TypeScale.caption;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: @tr("Proxy: {}", row.proxy);
+                            color: AppTheme.secondary;
+                            font-size: TypeScale.caption;
+                            overflow: elide;
+                        }
+                        if row.status-text != "" : Text {
+                            text: row.status-text;
+                            color: row.status == 3 ? AppTheme.destructive : AppTheme.faint;
+                            font-size: TypeScale.caption;
+                            wrap: word-wrap;
+                        }
+                        if row.expiry != "" : Text {
+                            text: row.expiry;
+                            color: row.expiry-level == 3 ? AppTheme.destructive : row.expiry-level == 2 ? #d97706 : AppTheme.faint;
+                            font-size: TypeScale.caption;
+                            wrap: word-wrap;
+                        }
+                        if root.deleting == row.id : HorizontalLayout {
+                            spacing: 8px;
+                            padding-top: 4px;
+                            Text {
+                                horizontal-stretch: 1;
+                                text: @tr("Delete {}? Its account stays, without a profile.", row.name);
+                                color: AppTheme.destructive;
+                                font-size: TypeScale.secondary;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
+                            }
+                            Button { height: LayoutMetrics.medium-control-height; text: @tr("Cancel"); clicked => { root.deleting = ""; } }
+                            Button { height: LayoutMetrics.medium-control-height; text: @tr("Delete"); destructive: true; clicked => { root.deleting = ""; ProfilesUi.delete(row.id); } }
+                        }
+                        if root.deleting != row.id : HorizontalLayout {
+                            spacing: 6px;
+                            padding-top: 4px;
+                            alignment: start;
+                            if row.account == "" : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Gmail");
+                                has-icon: true;
+                                colorize-icon: false;
+                                icon: @image-url("../icons/brand/gmail.svg");
+                                enabled: !root.busy && root.google-available;
+                                clicked => { root.add-account(row.id, "gmail"); }
+                            }
+                            if row.account == "" : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Outlook");
+                                has-icon: true;
+                                colorize-icon: false;
+                                icon: @image-url("../icons/brand/outlook.svg");
+                                enabled: !root.busy && root.microsoft-available;
+                                clicked => { root.add-account(row.id, "microsoft"); }
+                            }
+                            if row.account == "" : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Other mail");
+                                enabled: !root.busy;
+                                clicked => { root.add-account(row.id, "mail"); }
+                            }
+                            if row.status != 4 : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Check");
+                                enabled: row.status != 1;
+                                clicked => { ProfilesUi.check(row.id); }
+                            }
+                            if row.rotating : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("New IP");
+                                enabled: row.status != 1;
+                                clicked => { ProfilesUi.new-ip(row.id); }
+                            }
+                            Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Replace");
+                                enabled: row.status != 1;
+                                clicked => { ProfilesUi.replace(row.id); }
+                            }
+                            Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Edit");
+                                clicked => { root.edit(row); }
+                            }
+                            Button {
+                                height: LayoutMetrics.medium-control-height;
+                                width: max(72px, self.content-width);
+                                text: @tr("Delete");
+                                destructive: true;
+                                clicked => { root.deleting = row.id; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

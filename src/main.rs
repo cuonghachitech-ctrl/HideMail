@@ -97,6 +97,7 @@ mod privacy_consent;
 pub use privacy_consent::PrivacyConsent;
 mod oauth_browser;
 mod profile_identity;
+mod profiles_view;
 mod open_messages;
 pub mod pdf_preview;
 mod photo_shrink;
@@ -7055,6 +7056,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     ai_features::install(&app, &state, &runtime);
     network::install(&app, &state, &runtime);
     profile_identity::install(&app, &state, &runtime);
+    profiles_view::install(&app, &state, &runtime);
     block_sender::install(&app, &state, &runtime);
     saved_searches::install(&app, &state, &runtime);
     server_search::install(&app, &state, &runtime);

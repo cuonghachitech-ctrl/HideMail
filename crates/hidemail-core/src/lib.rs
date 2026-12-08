@@ -277,7 +277,7 @@ pub use crate::event_reminders::{
     EventReminder, MAX_DEFAULT_REMINDERS, ReminderAhead, ReminderChoice, ReminderOutcome,
     ShownReminder,
 };
-pub use crate::network::{AccountNetwork, NetworkCheck, NetworkSettings, ProxyPassword};
+pub use crate::network::{AccountNetwork, NetworkCheck, NetworkSettings, ProfileHealth, ProxyPassword};
 
 /// Read the presentation state needed to lay out the first application frame.
 ///
@@ -12499,6 +12499,14 @@ impl Core {
                         .iter_mut()
                         .find(|profile| profile.id == id)
                         .expect("profile existence checked above");
+                    // A profile is one identity, so one sign-in: a second
+                    // account would share its fingerprint and proxy.
+                    if !profile.account_ids.is_empty() {
+                        return Err(CoreError::Other(format!(
+                            "the profile {} already has an account; a profile holds one",
+                            profile.name
+                        )));
+                    }
                     profile.account_ids.push(account_id);
                     profile.account_ids.sort_unstable();
                 }

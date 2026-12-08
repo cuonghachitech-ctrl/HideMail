@@ -60,6 +60,7 @@ pub(crate) enum Location {
     },
     Contacts,
     Files,
+    Profiles,
 }
 
 fn default_filter() -> String {
@@ -89,6 +90,7 @@ impl Location {
             Self::Calendar { .. } => "calendar",
             Self::Contacts => "contacts",
             Self::Files => "files",
+            Self::Profiles => "profiles",
         }
     }
 }
@@ -1107,6 +1109,10 @@ impl Tabs {
                 place.location = Location::Files;
                 (Some(MailTitle::default()), None)
             }
+            "profiles" => {
+                place.location = Location::Profiles;
+                (Some(MailTitle::default()), None)
+            }
             _ => {
                 let (mail, title, rows) = self.live_mail(app, with_rows);
                 place = mail;
@@ -1263,7 +1269,7 @@ impl Tabs {
                 ui.set_list_restore(-1.0);
                 self.restore_calendar(&app, date, mode, !behind_settings);
             }
-            Location::Contacts | Location::Files => {
+            Location::Contacts | Location::Files | Location::Profiles => {
                 ui.set_list_restore(-1.0);
                 if !behind_settings {
                     app.set_active_view(location.workspace().into());

@@ -39,6 +39,31 @@ pub struct HidemiumDetail {
     /// Its proxy, with its password, when the address is given.
     pub proxy: Option<(ManualProxy, Option<String>)>,
     pub proxy_kind: String,
+    /// How the proxy is doing.
+    pub proxy_state: ProxyState,
+}
+
+/// What Hidemium knows of a profile's proxy: whether it answers, and for a
+/// proxy package, when it runs out and how much data is left.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ProxyState {
+    /// `LIVE`, `DIE` or empty when unknown.
+    pub status: String,
+    /// When the package runs out, as `YYYY-MM-DD HH:MM:SS`, or empty.
+    pub expires_at: String,
+    pub data_left_mb: Option<f64>,
+    pub data_total_mb: Option<f64>,
+}
+
+/// A proxy in Hidemium's proxy manager, with what signing in to it takes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SavedProxy {
+    pub uuid: String,
+    pub proxy: ManualProxy,
+    pub password: Option<String>,
+    /// `LIVE`, `DIE` or empty.
+    pub status: String,
+    pub country: String,
 }
 
 /// The browser core versions Hidemium offers, by operating system.
@@ -173,11 +198,56 @@ pub async fn profile_detail(uuid: &str) -> Result<HidemiumDetail> {
     let proxy_value = content.get("proxy").filter(|proxy| proxy.is_object());
     let proxy_kind = proxy_value.map(|proxy| text(proxy, "type")).unwrap_or_default();
     let proxy = proxy_value.and_then(manual_proxy);
+    let proxy_state = proxy_value.map(proxy_state).unwrap_or_default();
     Ok(HidemiumDetail {
         fingerprint,
         proxy,
         proxy_kind,
+        proxy_state,
     })
+}
+
+fn proxy_state(proxy: &Value) -> ProxyState {
+    let package = proxy.get("proxy_config").filter(|package| package.is_object());
+    let usage = package
+        .and_then(|package| package.get("proxy_config"))
+        .and_then(|config| config.get("usage"));
+    let number = |key: &str| usage.and_then(|usage| usage.get(key)).and_then(Value::as_f64);
+    ProxyState {
+        status: text(proxy, "status").to_ascii_uppercase(),
+        expires_at: package.map(|package| text(package, "expired_at")).unwrap_or_default(),
+        data_left_mb: number("remaining_mb"),
+        data_total_mb: number("total_mb"),
+    }
+}
+
+/// The proxies in Hidemium's proxy manager that give their address.
+pub async fn saved_proxies() -> Result<Vec<SavedProxy>> {
+    let response = client()?
+        .get(endpoint("/v1/proxy/list", &[]))
+        .send()
+        .await
+        .map_err(unreachable)?;
+    let body = read(response).await?;
+    let data = body.get("data").unwrap_or(&body);
+    let rows = data
+        .get("content")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    Ok(rows
+        .iter()
+        .filter_map(|row| {
+            let (proxy, password) = manual_proxy(row)?;
+            Some(SavedProxy {
+                uuid: text(row, "uuid"),
+                proxy,
+                password,
+                status: text(row, "status").to_ascii_uppercase(),
+                country: text(row, "country"),
+            })
+        })
+        .collect())
 }
 
 /// A Hidemium proxy as the app keeps one, when its address is given.
@@ -373,6 +443,25 @@ pub fn user_agent(fingerprint: &ProfileFingerprint) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rotating_sessions_name_themselves_in_the_user_name() {
+        let gateway = crate::models::RotatingGateway {
+            kind: ProxyKind::Socks5,
+            host: "gate.example.net".into(),
+            port: 9000,
+            user: "alice".into(),
+            ..Default::default()
+        };
+        assert_eq!(gateway.user_for("abc"), "alice-session-abc");
+        let custom = crate::models::RotatingGateway {
+            session_format: "{user}-session-{session}-lifetime-30".into(),
+            ..gateway.clone()
+        };
+        assert_eq!(custom.proxy_for("abc").user, "alice-session-abc-lifetime-30");
+        assert_eq!(custom.proxy_for("abc").port, 9000);
+        assert_eq!(proxy_line(&custom.proxy_for("x"), Some("pw")), "SOCKS5|gate.example.net|9000|alice-session-x-lifetime-30|pw");
+    }
 
     #[test]
     fn user_agents_name_the_chosen_browser() {

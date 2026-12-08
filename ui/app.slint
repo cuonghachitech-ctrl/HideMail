@@ -16,6 +16,8 @@ export { Ai, AiPromptRow } from "ai.slint";
 export { AiSummary } from "ai-summary.slint";
 export { Network, AccountProxyRow } from "network.slint";
 export { ProfileIdentity, HidemiumProfileRow } from "profile-identity.slint";
+export { ProfileEditor } from "profile-editor.slint";
+export { ProfilesUi, ProfileCardRow } from "views/profiles-view.slint";
 export { LinkServices, LinkServiceRow } from "link-services.slint";
 export { RendererSettings } from "renderer-settings.slint";
 export { WindowChrome } from "window-chrome.slint";
@@ -111,6 +113,9 @@ export { MessageColors } from "message-colors.slint";
 import { MessageColors } from "message-colors.slint";
 export { FilesUi, FileRow, OperationRow } from "views/files-view.slint";
 import { FilesView, FilesUi } from "views/files-view.slint";
+import { ProfilesView, ProfilesUi, ProfileCardRow } from "views/profiles-view.slint";
+import { ProfileEditorDialog, ProfileEditor } from "profile-editor.slint";
+import { ProfileIdentity } from "profile-identity.slint";
 import { ContactsView } from "views/contacts-view.slint";
 import { OnboardingView } from "views/onboarding-view.slint";
 
@@ -1402,6 +1407,8 @@ export component AppWindow inherits Window {
     in property <MailProfileRow> active_mail_profile;
     // Set to open Settings' profile editor for a new profile.
     in-out property <bool> new_profile_requested: false;
+    // Settings opens the account form for a new mail account.
+    in-out property <bool> mail_account_requested: false;
     // The saved visible page can paint before the core is safe to use. Keep
     // that presentation milestone separate from startup-ready, which guards
     // every callback that can touch local storage.
@@ -1556,7 +1563,8 @@ export component AppWindow inherits Window {
     }
     // Settings appeared, whichever way it was opened.
     callback settings-shown();
-    // The screen shown: "mail", "calendar", "contacts", "files" or "settings".
+    // The screen shown: "mail", "calendar", "contacts", "files", "profiles"
+    // or "settings".
     in-out property <string> active_view: "mail";
     // The screen closing Settings goes back to. A tab saves Settings with it.
     in-out property <string> settings_return_view: "mail";
@@ -2271,11 +2279,7 @@ export component AppWindow inherits Window {
             active_mail_profile: root.active_mail_profile;
             account_count: root.connected_accounts.length;
             select_mail_profile(id) => { root.select_mail_profile(id); }
-            create_mail_profile => {
-                root.settings_tab = "Accounts";
-                root.open-settings();
-                root.new_profile_requested = true;
-            }
+            create_mail_profile => { root.open-profiles(-2); }
             folder_filter_query <=> root.folder_filter_query;
             active_view: root.active_view;
             selected_scope: root.selected_scope;
@@ -2567,6 +2571,34 @@ export component AppWindow inherits Window {
         }
         }
 
+        if root.active_view == "profiles" : WorkspaceFrame {
+            compact: root.compact-layout;
+            reserve-compact-navigation: root.compact-primary-nav-visible;
+            available-width: parent.width;
+            available-height: parent.height;
+            ProfilesView {
+                active: root.active_view == "profiles";
+                width: parent.width;
+                height: parent.height;
+                compact: root.compact-layout;
+                google-available: root.google_oauth_available;
+                microsoft-available: root.microsoft_oauth_available;
+                busy: root.account_setup_in_progress || root.oauth_in_progress || root.oauth_settings_saving;
+                new-profile => { profile-editor.open-new(-1); }
+                edit(row) => { profile-editor.edit(row.id, row.name, row.color); }
+                add-account(profile-id, provider) => {
+                    ProfileIdentity.joining-profile = profile-id;
+                    if provider == "mail" {
+                        root.settings_tab = "Accounts";
+                        root.open-settings();
+                        root.mail_account_requested = true;
+                    } else {
+                        root.start_oauth(provider);
+                    }
+                }
+            }
+        }
+
         if root.active_view == "files" : WorkspaceFrame {
             compact: root.compact-layout;
             reserve-compact-navigation: root.compact-primary-nav-visible;
@@ -2613,7 +2645,8 @@ export component AppWindow inherits Window {
             mail_export_status: I18n.ui-message(root.mail-export-message.key, root.mail-export-message.argument, root.mail-export-message.second_argument, root.mail-export-message.third_argument);
             mail_profiles: root.mail_profiles;
             profile_members: root.profile_members;
-            new-profile-requested <=> root.new_profile_requested;
+            mail-account-requested <=> root.mail_account_requested;
+            open-profiles(account-id) => { root.open-profiles(account-id); }
             custom_oauth_configured: root.custom_oauth_configured;
             google_oauth_available: root.google_oauth_available;
             microsoft_oauth_available: root.microsoft_oauth_available;
@@ -3019,6 +3052,44 @@ export component AppWindow inherits Window {
             text: product-rail.tooltip-text;
             caret-side: "left";
             z: 10000;
+        }
+    }
+
+    profile-editor := ProfileEditorDialog {
+        x: root.content-x;
+        y: root.content-y;
+        width: root.content-width;
+        height: root.content-height;
+        z: 15900;
+        visible: ProfileEditor.open;
+        compact: root.compact-layout;
+        members: root.profile_members;
+        account_setup_in_progress: root.account_setup_in_progress;
+        oauth_in_progress: root.oauth_in_progress;
+        oauth_settings_saving: root.oauth_settings_saving;
+        google_oauth_available: root.google_oauth_available;
+        microsoft_oauth_available: root.microsoft_oauth_available;
+        profile-count: root.mail_profiles.length;
+        prepare-members(profile-id, account-id) => { root.prepare_profile_members(profile-id, account-id); }
+        save(profile-id, name, color) => { return root.save_mail_profile(profile-id, name, color); }
+        start-oauth(provider) => { root.start_oauth(provider); }
+        cancel-oauth => { root.cancel_oauth(); }
+        open-mail-account => {
+            root.settings_tab = "Accounts";
+            root.open-settings();
+            root.mail_account_requested = true;
+        }
+        saved => { ProfilesUi.refresh(); }
+    }
+
+    // The Profiles screen; -2 also starts a new profile, and an account id
+    // a new profile for that account.
+    function open-profiles(account-id: int) {
+        root.active_view = "profiles";
+        if account-id == -2 {
+            profile-editor.open-new(-1);
+        } else if account-id >= 0 {
+            profile-editor.open-new(account-id);
         }
     }
 
@@ -3507,15 +3578,8 @@ export component AppWindow inherits Window {
         active-profile: root.active_mail_profile;
         account-count: root.connected_accounts.length;
         choose-profile(id) => { root.select_mail_profile(id); }
-        create-profile => {
-            root.settings_tab = "Accounts";
-            root.open-settings();
-            root.new_profile_requested = true;
-        }
-        manage-profiles => {
-            root.settings_tab = "Accounts";
-            root.open-settings();
-        }
+        create-profile => { root.open-profiles(-2); }
+        manage-profiles => { root.open-profiles(-1); }
     }
 
     // Above the top bar and every dialog layer, below the action help and the

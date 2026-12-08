@@ -3142,11 +3142,70 @@ pub enum ProfileProxy {
     Own(crate::net::proxy::ManualProxy),
     /// The proxy of the linked Hidemium profile, as read when it was saved.
     Hidemium(crate::net::proxy::ManualProxy),
+    /// The rotating gateway, with a session of the profile's own: the
+    /// provider keeps one exit address for one session.
+    Rotating {
+        #[serde(default)]
+        session: String,
+    },
 }
 
 impl ProfileProxy {
     pub fn is_app(&self) -> bool {
         matches!(self, Self::App)
+    }
+}
+
+/// A rotating proxy's gateway, which profiles share with a session each.
+/// Its password is in the keyring.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RotatingGateway {
+    #[serde(default)]
+    pub kind: crate::net::proxy::ProxyKind,
+    #[serde(default)]
+    pub host: String,
+    #[serde(default)]
+    pub port: u16,
+    #[serde(default)]
+    pub user: String,
+    /// How the provider names a session in the user name, with `{user}` and
+    /// `{session}` in it. Empty for `{user}-session-{session}`.
+    #[serde(default)]
+    pub session_format: String,
+    /// When the package runs out, as `YYYY-MM-DD`, or empty.
+    #[serde(default)]
+    pub expires_on: String,
+}
+
+impl RotatingGateway {
+    pub const DEFAULT_SESSION_FORMAT: &str = "{user}-session-{session}";
+
+    /// The user name that asks the gateway for this session.
+    pub fn user_for(&self, session: &str) -> String {
+        let format = if self.session_format.trim().is_empty() {
+            Self::DEFAULT_SESSION_FORMAT
+        } else {
+            self.session_format.trim()
+        };
+        format
+            .replace("{user}", self.user.trim())
+            .replace("{session}", session)
+    }
+
+    /// The proxy a profile with this session connects through.
+    pub fn proxy_for(&self, session: &str) -> crate::net::proxy::ManualProxy {
+        crate::net::proxy::ManualProxy {
+            kind: self.kind,
+            host: self.host.trim().to_owned(),
+            port: self.port,
+            user: if self.user.trim().is_empty() {
+                String::new()
+            } else {
+                self.user_for(session)
+            },
+            bypass: String::new(),
+        }
     }
 }
 
@@ -3860,6 +3919,9 @@ pub struct Settings {
     /// to at most one profile; provider state is never affected.
     #[serde(default)]
     pub mail_profiles: Vec<MailProfile>,
+    /// The rotating proxy gateway profiles can use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotating_gateway: Option<RotatingGateway>,
     /// Searches kept in the sidebar, in its order.
     #[serde(default)]
     pub saved_searches: Vec<SavedSearch>,
@@ -4207,6 +4269,7 @@ impl Default for Settings {
             sync_sign_ins: true,
             account_colors: std::collections::HashMap::new(),
             mail_profiles: Vec::new(),
+            rotating_gateway: None,
             saved_searches: Vec::new(),
             active_mail_profile: None,
             agent_access: AgentAccess::default(),

@@ -41,8 +41,10 @@ export global ProfileIdentity {
     in-out property <string> browser-version;
     in-out property <string> user-agent;
 
-    // 0 the app's proxy, 1 the Hidemium profile's, 2 one typed in.
+    // 0 the app's proxy, 1 the Hidemium profile's, 2 one typed in, 3 the
+    // rotating gateway with a session of the profile's own.
     in-out property <int> proxy-mode: 0;
+    in-out property <string> session;
     in-out property <int> kind-index: 0;
     in-out property <string> host;
     in-out property <string> port;
@@ -62,6 +64,8 @@ export global ProfileIdentity {
     // Fill the tabs for this profile, or a new one for "".
     callback load(string);
     callback members-changed();
+    // Make this account the profile's one account, or none when it was.
+    callback choose-member(int);
     callback search-hidemium(string);
     callback link-hidemium(string);
     callback platform-changed();
@@ -258,8 +262,10 @@ export component ProfileProxyTab inherits VerticalLayout {
             ? @tr("The proxy in Settings → Network. Accounts keep their own proxy if they have one.")
             : ProfileIdentity.proxy-mode == 1
             ? @tr("The proxy of the linked Hidemium profile, so mail and sign-in leave from one address.")
+            : ProfileIdentity.proxy-mode == 3
+            ? @tr("The rotating gateway, with a session of this profile's own. The Hidemium profile gets the same session, so browser and mail share one address.")
             : @tr("This proxy. If it can't be reached, the accounts don't connect without it.");
-        choices: [@tr("The app's proxy"), @tr("Hidemium's proxy"), @tr("This proxy")];
+        choices: [@tr("The app's proxy"), @tr("Hidemium's proxy"), @tr("This proxy"), @tr("Rotating proxy")];
         selected-index <=> ProfileIdentity.proxy-mode;
         title-color: root.body-text;
         description-color: root.faint-text;
@@ -268,6 +274,14 @@ export component ProfileProxyTab inherits VerticalLayout {
     if ProfileIdentity.proxy-mode == 1 && ProfileIdentity.hidemium-mode != 2 : Text {
         text: @tr("Link a Hidemium profile on the Fingerprint tab first.");
         color: root.error-color;
+        font-size: TypeScale.caption;
+        wrap: word-wrap;
+    }
+    if ProfileIdentity.proxy-mode == 3 : Text {
+        text: ProfileIdentity.session == ""
+            ? @tr("Saving gives the profile a new session. Set the gateway up on the Profiles screen.")
+            : @tr("Session {}. New IP on the Profiles screen gives it another.", ProfileIdentity.session);
+        color: root.faint-text;
         font-size: TypeScale.caption;
         wrap: word-wrap;
     }

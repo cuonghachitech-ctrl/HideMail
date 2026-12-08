@@ -11,7 +11,7 @@ use crate::db::repo;
 use crate::error::{CoreError, Result};
 use crate::models::{
     AccountConfig, ConnectionSecurity, MailProfile, MailProtocol, ProfileFingerprint, ProfileProxy,
-    Settings,
+    Provider, RotatingGateway, Settings,
 };
 use crate::net::proxy::{
     self, AccountOverride, AccountProxy, AppProxy, Bypass, Manual, ManualProxy, Owner, ProxyError,
@@ -21,6 +21,29 @@ use std::time::Duration;
 
 /// The keyring owner of the app's own secrets.
 const APP: i64 = 0;
+
+/// The keyring owner of the rotating gateway's password: below the app's,
+/// above every mail profile's.
+const GATEWAY: i64 = -999_999;
+
+/// How a mail profile's proxy is doing, for the Profiles screen.
+#[derive(Debug)]
+pub struct ProfileHealth {
+    /// Connecting through the proxy to the account's mail server, or `None`
+    /// for a profile on the app's proxy.
+    pub check: Option<NetworkCheck>,
+    /// How long that connection took.
+    pub latency_ms: Option<u64>,
+    /// What Hidemium says of the linked profile's proxy.
+    pub hidemium: crate::hidemium::ProxyState,
+    /// When the rotating gateway's package runs out, for a profile on it.
+    pub gateway_expires_on: String,
+}
+
+/// A new session name for the rotating gateway.
+fn new_session() -> String {
+    format!("{:012x}", rand::random::<u64>() & 0xffff_ffff_ffff)
+}
 
 /// The proxy chosen for the account being added, as Settings stores it,
 /// with its password.
@@ -267,8 +290,36 @@ impl Core {
         if fingerprint.user_agent.trim().is_empty() && !fingerprint.browser.is_empty() {
             fingerprint.user_agent = crate::hidemium::user_agent(&fingerprint);
         }
+        if !fingerprint.hidemium_uuid.is_empty() {
+            let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+            if let Some(other) = settings.mail_profiles.iter().find(|profile| {
+                profile.id != profile_id
+                    && profile.fingerprint.hidemium_uuid == fingerprint.hidemium_uuid
+            }) {
+                return Err(CoreError::Other(format!(
+                    "The profile {} already uses this Hidemium profile. Each profile needs its own.",
+                    other.name
+                )));
+            }
+        }
         let (proxy, password) = match proxy {
             ProfileProxy::App => (ProfileProxy::App, ProxyPassword::Remove),
+            ProfileProxy::Rotating { session } => {
+                let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+                if settings
+                    .rotating_gateway
+                    .as_ref()
+                    .is_none_or(|gateway| gateway.host.trim().is_empty() || gateway.port == 0)
+                {
+                    return Err(CoreError::Other(
+                        "Enter the rotating proxy gateway on the Profiles screen first.".into(),
+                    ));
+                }
+                let session = Some(session.trim().to_owned())
+                    .filter(|session| !session.is_empty())
+                    .unwrap_or_else(new_session);
+                (ProfileProxy::Rotating { session }, ProxyPassword::Remove)
+            }
             ProfileProxy::Own(manual) => (ProfileProxy::Own(checked_manual(manual)?), password),
             ProfileProxy::Hidemium(_) => {
                 if fingerprint.hidemium_uuid.is_empty() {
@@ -291,23 +342,11 @@ impl Core {
             }
         };
         match &proxy {
-            ProfileProxy::App => self.forget_proxy_password(owner).await?,
+            ProfileProxy::App | ProfileProxy::Rotating { .. } => {
+                self.forget_proxy_password(owner).await?;
+            }
             ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) => {
                 self.store_proxy_password(owner, manual, password).await?;
-            }
-        }
-        if let ProfileProxy::Own(manual) = &proxy
-            && !fingerprint.hidemium_uuid.is_empty()
-        {
-            let password = self.proxy_password_for(owner, manual).await;
-            if let Err(error) = crate::hidemium::set_profile_proxy(
-                &fingerprint.hidemium_uuid,
-                manual,
-                password.as_deref(),
-            )
-            .await
-            {
-                tracing::warn!(%error, "could not give the Hidemium profile the proxy");
             }
         }
         let id = profile_id.clone();
@@ -326,16 +365,267 @@ impl Core {
                 Ok(settings)
             })
             .await?;
-        let members = settings
+        self.spread_profile_proxy(&settings, &profile_id).await?;
+        Ok(settings)
+    }
+
+    /// Give a profile's proxy to its accounts, and to its Hidemium profile
+    /// when the app chose the proxy, so the browser leaves from the same
+    /// address as the mail.
+    async fn spread_profile_proxy(&self, settings: &Settings, profile_id: &str) -> Result<()> {
+        let Some(profile) = settings
             .mail_profiles
             .iter()
             .find(|profile| profile.id == profile_id)
-            .map(|profile| profile.account_ids.clone())
-            .unwrap_or_default();
-        for account_id in members {
-            self.apply_profile_identity(account_id, &settings).await?;
+        else {
+            return Ok(());
+        };
+        let uuid = profile.fingerprint.hidemium_uuid.as_str();
+        if !uuid.is_empty()
+            && matches!(profile.proxy, ProfileProxy::Own(_) | ProfileProxy::Rotating { .. })
+            && let Some((manual, password)) = self.resolved_proxy(settings, profile).await
+            && let Err(error) =
+                crate::hidemium::set_profile_proxy(uuid, &manual, password.as_deref()).await
+        {
+            tracing::warn!(%error, "could not give the Hidemium profile the proxy");
+        }
+        for account_id in profile.account_ids.clone() {
+            self.apply_profile_identity(account_id, settings).await?;
+        }
+        Ok(())
+    }
+
+    /// The proxy a profile's accounts go through, with its password, or
+    /// `None` on the app's proxy or a gateway not set up.
+    async fn resolved_proxy(
+        &self,
+        settings: &Settings,
+        profile: &MailProfile,
+    ) -> Option<(ManualProxy, Option<String>)> {
+        match &profile.proxy {
+            ProfileProxy::App => None,
+            ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) => {
+                let password = self
+                    .proxy_password_for(profile_owner(&profile.id), manual)
+                    .await;
+                Some((manual.clone(), password))
+            }
+            ProfileProxy::Rotating { session } => {
+                let gateway = settings.rotating_gateway.as_ref()?;
+                if gateway.host.trim().is_empty() || gateway.port == 0 {
+                    return None;
+                }
+                let manual = gateway.proxy_for(session);
+                let password = self.proxy_password_for(GATEWAY, &manual).await;
+                Some((manual, password))
+            }
+        }
+    }
+
+    /// The rotating gateway, and whether its password is saved.
+    pub async fn rotating_gateway(&self) -> Result<(Option<RotatingGateway>, bool)> {
+        let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+        let saved = match &settings.rotating_gateway {
+            Some(gateway) if !gateway.user.trim().is_empty() => {
+                self.saved_proxy_password(GATEWAY).await.ok().flatten().is_some()
+            }
+            _ => false,
+        };
+        Ok((settings.rotating_gateway, saved))
+    }
+
+    /// Save the rotating gateway, or remove it with `None`. Profiles on it
+    /// connect through the new one.
+    pub async fn save_rotating_gateway(
+        &self,
+        gateway: Option<RotatingGateway>,
+        password: ProxyPassword,
+    ) -> Result<Settings> {
+        let gateway = match gateway {
+            Some(mut gateway) => {
+                let checked = checked_manual(ManualProxy {
+                    kind: gateway.kind,
+                    host: gateway.host.clone(),
+                    port: gateway.port,
+                    user: gateway.user.clone(),
+                    bypass: String::new(),
+                })?;
+                gateway.host = checked.host;
+                gateway.user = checked.user;
+                gateway.session_format = gateway.session_format.trim().to_owned();
+                gateway.expires_on = gateway.expires_on.trim().to_owned();
+                if !gateway.expires_on.is_empty()
+                    && chrono::NaiveDate::parse_from_str(&gateway.expires_on, "%Y-%m-%d").is_err()
+                {
+                    return Err(CoreError::Other(
+                        "Write the expiry date as YYYY-MM-DD, or leave it empty.".into(),
+                    ));
+                }
+                let manual = gateway.proxy_for("x");
+                self.store_proxy_password(GATEWAY, &manual, password).await?;
+                Some(gateway)
+            }
+            None => {
+                self.forget_proxy_password(GATEWAY).await?;
+                None
+            }
+        };
+        let settings = self
+            .db
+            .write(move |conn| {
+                let mut settings = repo::settings::get(conn)?;
+                settings.rotating_gateway = gateway;
+                repo::settings::set(conn, &settings)?;
+                Ok(settings)
+            })
+            .await?;
+        let rotating: Vec<String> = settings
+            .mail_profiles
+            .iter()
+            .filter(|profile| matches!(profile.proxy, ProfileProxy::Rotating { .. }))
+            .map(|profile| profile.id.clone())
+            .collect();
+        for profile_id in rotating {
+            self.spread_profile_proxy(&settings, &profile_id).await?;
         }
         Ok(settings)
+    }
+
+    /// Give a profile on the rotating gateway a new session, and with it a
+    /// new address.
+    pub async fn new_profile_session(&self, profile_id: String) -> Result<Settings> {
+        let id = profile_id.clone();
+        let settings = self
+            .db
+            .write(move |conn| {
+                let mut settings = repo::settings::get(conn)?;
+                let profile = settings
+                    .mail_profiles
+                    .iter_mut()
+                    .find(|profile| profile.id == id)
+                    .ok_or_else(|| CoreError::NotFound(format!("mail profile {id}")))?;
+                let ProfileProxy::Rotating { session } = &mut profile.proxy else {
+                    return Err(CoreError::Other(
+                        "Only a profile on the rotating proxy gets a new address this way.".into(),
+                    ));
+                };
+                *session = new_session();
+                repo::settings::set(conn, &settings)?;
+                Ok(settings)
+            })
+            .await?;
+        proxy::try_refused_proxies_again();
+        self.spread_profile_proxy(&settings, &profile_id).await?;
+        Ok(settings)
+    }
+
+    /// Replace a profile's proxy with a live one from Hidemium's proxy
+    /// manager that no other profile uses. Returns the proxy's place, as
+    /// `host:port`.
+    pub async fn replace_profile_proxy(&self, profile_id: String) -> Result<(Settings, String)> {
+        let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+        let profile = settings
+            .mail_profiles
+            .iter()
+            .find(|profile| profile.id == profile_id)
+            .ok_or_else(|| CoreError::NotFound(format!("mail profile {profile_id}")))?
+            .clone();
+        let in_use: Vec<(String, u16, String)> = settings
+            .mail_profiles
+            .iter()
+            .filter_map(|profile| match &profile.proxy {
+                ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) => {
+                    Some((manual.host.clone(), manual.port, manual.user.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        let candidates = crate::hidemium::saved_proxies().await?;
+        let Some(choice) = candidates.into_iter().find(|candidate| {
+            candidate.status == "LIVE"
+                && !in_use.iter().any(|(host, port, user)| {
+                    *host == candidate.proxy.host
+                        && *port == candidate.proxy.port
+                        && *user == candidate.proxy.user
+                })
+        }) else {
+            return Err(CoreError::Other(
+                "Hidemium's proxy manager has no live proxy that another profile doesn't use. Add proxies there, or use the rotating proxy.".into(),
+            ));
+        };
+        let place = format!("{}:{}", choice.proxy.host, choice.proxy.port);
+        let password = choice
+            .password
+            .map_or(ProxyPassword::Remove, ProxyPassword::Set);
+        let settings = self
+            .set_mail_profile_identity(
+                profile_id,
+                profile.fingerprint,
+                ProfileProxy::Own(choice.proxy),
+                password,
+            )
+            .await?;
+        proxy::try_refused_proxies_again();
+        Ok((settings, place))
+    }
+
+    /// How a saved profile's proxy is doing: connect through it to the mail
+    /// server of the profile's account, and ask Hidemium about the linked
+    /// profile's proxy.
+    pub async fn check_profile(&self, profile_id: &str) -> Result<ProfileHealth> {
+        let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+        let profile = settings
+            .mail_profiles
+            .iter()
+            .find(|profile| profile.id == profile_id)
+            .ok_or_else(|| CoreError::NotFound(format!("mail profile {profile_id}")))?;
+        let configs = self.list_account_configs().await.unwrap_or_default();
+        let (host, port) = profile
+            .account_ids
+            .first()
+            .and_then(|id| configs.iter().find(|config| config.id == *id))
+            .map(mail_server)
+            .unwrap_or_else(|| ("imap.gmail.com".to_owned(), 993));
+        let uuid = profile.fingerprint.hidemium_uuid.clone();
+        let hidemium = if uuid.is_empty() {
+            Default::default()
+        } else {
+            match crate::hidemium::profile_detail(&uuid).await {
+                Ok(detail) => detail.proxy_state,
+                Err(error) => {
+                    tracing::debug!(%error, "could not ask Hidemium about the profile's proxy");
+                    Default::default()
+                }
+            }
+        };
+        let gateway_expires_on = match (&profile.proxy, &settings.rotating_gateway) {
+            (ProfileProxy::Rotating { .. }, Some(gateway)) => gateway.expires_on.clone(),
+            _ => String::new(),
+        };
+        let resolved = self.resolved_proxy(&settings, profile).await;
+        let (check, latency_ms) = match (&profile.proxy, resolved) {
+            (ProfileProxy::App, _) => (None, None),
+            (ProfileProxy::Rotating { .. }, None) => (
+                Some(NetworkCheck::Failed(
+                    "the rotating proxy gateway isn't set up".into(),
+                )),
+                None,
+            ),
+            (_, Some((manual, password))) => {
+                let started = std::time::Instant::now();
+                let check = check_through(&manual, password, &host, port).await;
+                let latency = matches!(check, NetworkCheck::Answered(_))
+                    .then(|| u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX));
+                (Some(check), latency)
+            }
+            (_, None) => (None, None),
+        };
+        Ok(ProfileHealth {
+            check,
+            latency_ms,
+            hidemium,
+            gateway_expires_on,
+        })
     }
 
     /// Give an account the identity of the profile it's in: the profile's
@@ -353,15 +643,11 @@ impl Core {
         let Some(profile) = profile else {
             return Ok(());
         };
-        let manual = match &profile.proxy {
-            // The account keeps the proxy it has.
-            ProfileProxy::App => return Ok(()),
-            ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) => manual.clone(),
+        // On the app's proxy, the account keeps the proxy it has.
+        let Some((manual, password)) = self.resolved_proxy(settings, profile).await else {
+            return Ok(());
         };
-        let password = self
-            .proxy_password_for(profile_owner(&profile.id), &manual)
-            .await
-            .map_or(ProxyPassword::Remove, ProxyPassword::Set);
+        let password = password.map_or(ProxyPassword::Remove, ProxyPassword::Set);
         if self
             .save_account_network(account_id, AccountProxy::Own(manual), password)
             .await?
@@ -402,11 +688,8 @@ impl Core {
             return Ok(None);
         };
         proxy::set_setup_user_agent(Some(profile.fingerprint.user_agent.clone()));
-        if let ProfileProxy::Own(manual) | ProfileProxy::Hidemium(manual) = &profile.proxy {
-            let password = self
-                .proxy_password_for(profile_owner(&profile.id), manual)
-                .await;
-            self.set_setup_proxy(AccountProxy::Own(manual.clone()), password)?;
+        if let Some((manual, password)) = self.resolved_proxy(&settings, profile).await {
+            self.set_setup_proxy(AccountProxy::Own(manual), password)?;
         }
         Ok(Some(profile.fingerprint.hidemium_uuid.clone()).filter(|uuid| !uuid.is_empty()))
     }
@@ -443,6 +726,21 @@ impl Core {
                 };
                 (manual, password)
             }
+            ProfileProxy::Rotating { session } => {
+                let settings = self.db.read(|conn| repo::settings::get(conn)).await?;
+                let Some(gateway) = settings
+                    .rotating_gateway
+                    .filter(|gateway| !gateway.host.trim().is_empty() && gateway.port != 0)
+                else {
+                    return Err(CoreError::Other(
+                        "Enter the rotating proxy gateway on the Profiles screen first.".into(),
+                    ));
+                };
+                let session = Some(session).filter(|session| !session.trim().is_empty());
+                let manual = gateway.proxy_for(session.as_deref().unwrap_or("check"));
+                let password = self.proxy_password_for(GATEWAY, &manual).await;
+                (manual, password)
+            }
             ProfileProxy::Hidemium(_) => {
                 let detail = crate::hidemium::profile_detail(hidemium_uuid.trim()).await?;
                 let Some((manual, password)) = detail.proxy else {
@@ -456,27 +754,7 @@ impl Core {
             }
         };
         proxy::try_refused_proxies_again();
-        let server = Manual::new(&manual, password).server;
-        let host = "imap.gmail.com";
-        let connected = tokio::time::timeout(
-            CHECK_TIMEOUT,
-            proxy::connect(&proxy::Route::Proxy(server), host, 993),
-        )
-        .await;
-        Ok(match connected {
-            Ok(Ok(_stream)) => NetworkCheck::Answered(host.into()),
-            Ok(Err(error)) => {
-                let message = error.to_string();
-                match error
-                    .into_inner()
-                    .map(|inner| inner.downcast::<ProxyError>())
-                {
-                    Some(Ok(proxy_error)) => NetworkCheck::Proxy(*proxy_error),
-                    _ => NetworkCheck::Failed(message),
-                }
-            }
-            Err(_) => NetworkCheck::Failed(format!("{host} didn't answer in time")),
-        })
+        Ok(check_through(&manual, password, "imap.gmail.com", 993).await)
     }
 
     pub(crate) async fn forget_mail_profile_secrets(&self, profile_id: &str) {
@@ -658,6 +936,47 @@ impl Core {
                 handle.nudge();
             }
         }
+    }
+}
+
+/// Connect through a proxy to `host`:`port`, without signing in.
+async fn check_through(
+    manual: &ManualProxy,
+    password: Option<String>,
+    host: &str,
+    port: u16,
+) -> NetworkCheck {
+    let server = Manual::new(manual, password).server;
+    let connected = tokio::time::timeout(
+        CHECK_TIMEOUT,
+        proxy::connect(&proxy::Route::Proxy(server), host, port),
+    )
+    .await;
+    match connected {
+        Ok(Ok(_stream)) => NetworkCheck::Answered(host.into()),
+        Ok(Err(error)) => {
+            let message = error.to_string();
+            match error
+                .into_inner()
+                .map(|inner| inner.downcast::<ProxyError>())
+            {
+                Some(Ok(proxy_error)) => NetworkCheck::Proxy(*proxy_error),
+                _ => NetworkCheck::Failed(message),
+            }
+        }
+        Err(_) => NetworkCheck::Failed(format!("{host} didn't answer in time")),
+    }
+}
+
+/// The mail server an account's mail comes from, for checking its proxy.
+fn mail_server(config: &AccountConfig) -> (String, u16) {
+    match config.provider {
+        Provider::Gmail => ("imap.gmail.com".into(), 993),
+        Provider::Microsoft => ("outlook.office365.com".into(), 993),
+        Provider::Generic => incoming_server(config)
+            .map(|(_, host, port)| (host, port))
+            .filter(|(host, _)| !host.is_empty())
+            .unwrap_or_else(|| ("imap.gmail.com".into(), 993)),
     }
 }
 

@@ -255,14 +255,18 @@ async fn the_shown_profile_needs_accounts_and_is_dropped_when_it_loses_them() {
         .unwrap();
     assert_eq!(shown(&settings), None);
 
+    // A profile holds one account.
+    assert!(
+        core.assign_account_profile(1, Some(personal.id.clone()))
+            .await
+            .is_err()
+    );
+
     // Moving the last account away.
     core.set_active_mail_profile(Some(work.id.clone()))
         .await
         .unwrap();
-    let settings = core
-        .assign_account_profile(1, Some(personal.id.clone()))
-        .await
-        .unwrap();
+    let settings = core.assign_account_profile(1, None).await.unwrap();
     assert_eq!(shown(&settings), None);
 
     // Giving the last account its own color.

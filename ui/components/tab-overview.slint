@@ -68,6 +68,7 @@ component TabCard inherits Rectangle {
     private property <string> workspace-name: root.workspace == "calendar" ? @tr("Calendar")
         : root.workspace == "files" ? @tr("Files")
         : root.workspace == "contacts" ? @tr("Contacts")
+        : root.workspace == "profiles" ? @tr("Profiles")
         : root.workspace == "settings" ? @tr("Settings")
         : @tr("Mail");
     private property <string> title: root.entry.active ? root.live-title

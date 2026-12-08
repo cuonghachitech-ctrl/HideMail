@@ -1097,7 +1097,10 @@ pub(super) fn register_settings_preference_callbacks(
         // The editor's checked accounts become the profile's accounts.
         let members = app.get_profile_members();
         let mut failure = None;
-        for member in members.iter() {
+        // Accounts leave before one joins, as a profile holds one.
+        let mut members: Vec<_> = members.iter().collect();
+        members.sort_by_key(|member| member.checked);
+        for member in members {
             let account_id = i64::from(member.id);
             let in_profile = profile.account_ids.contains(&account_id);
             let assignment = match (member.checked, in_profile) {

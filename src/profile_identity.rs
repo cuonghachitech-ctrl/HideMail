@@ -173,6 +173,9 @@ fn proxy_kind_index(kind: ProxyKind) -> i32 {
 fn proxy(ui: &ProfileIdentity) -> Result<ProfileProxy, String> {
     Ok(match ui.get_proxy_mode() {
         1 => ProfileProxy::Hidemium(ManualProxy::default()),
+        3 => ProfileProxy::Rotating {
+            session: ui.get_session().trim().to_owned(),
+        },
         2 => {
             let port = ui
                 .get_port()
@@ -191,6 +194,21 @@ fn proxy(ui: &ProfileIdentity) -> Result<ProfileProxy, String> {
         }
         _ => ProfileProxy::App,
     })
+}
+
+/// A profile holds one account: choosing one leaves the others out.
+fn choose_member(app: &AppWindow, account_id: i32) {
+    let members = app.get_profile_members();
+    for index in 0..members.row_count() {
+        if let Some(mut row) = members.row_data(index) {
+            let checked = row.id == account_id && !row.checked;
+            if row.checked != checked {
+                row.checked = checked;
+                members.set_row_data(index, row);
+            }
+        }
+    }
+    count_members(app);
 }
 
 fn count_members(app: &AppWindow) {
@@ -226,6 +244,7 @@ fn load(app: &AppWindow, profile_id: &str) {
     ui.set_hidemium_uuid(SharedString::new());
     ui.set_hidemium_name(SharedString::new());
     ui.set_proxy_mode(0);
+    ui.set_session(SharedString::new());
     ui.set_kind_index(0);
     ui.set_host(SharedString::new());
     ui.set_port(SharedString::new());
@@ -276,6 +295,10 @@ fn load(app: &AppWindow, profile_id: &str) {
                 match &profile.proxy {
                     ProfileProxy::App => ui.set_proxy_mode(0),
                     ProfileProxy::Hidemium(_) => ui.set_proxy_mode(1),
+                    ProfileProxy::Rotating { session } => {
+                        ui.set_proxy_mode(3);
+                        ui.set_session(session.as_str().into());
+                    }
                     ProfileProxy::Own(manual) => {
                         ui.set_proxy_mode(2);
                         ui.set_kind_index(proxy_kind_index(manual.kind));
@@ -491,6 +514,12 @@ pub(super) fn install(
     ui.on_members_changed(move || {
         if let Some(app) = weak.upgrade() {
             count_members(&app);
+        }
+    });
+    let weak = app.as_weak();
+    ui.on_choose_member(move |account_id| {
+        if let Some(app) = weak.upgrade() {
+            choose_member(&app, account_id);
         }
     });
     ui.on_search_hidemium(|search| search_hidemium(search.to_string()));

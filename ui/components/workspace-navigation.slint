@@ -128,6 +128,17 @@ export component ProductRail inherits Rectangle {
             clicked => { root.select-view("files"); }
         }
 
+        profiles-item := ProductRailItem {
+            label: @tr("Profiles");
+            outline-icon: @image-url("../icons/lucide/outline/shield.svg");
+            filled-icon: @image-url("../icons/lucide/filled/shield.svg");
+            active: root.active-view == "profiles";
+            accent-color: root.accent-color;
+            accent-background: root.accent-background;
+            muted-color: root.muted-color;
+            clicked => { root.select-view("profiles"); }
+        }
+
         contacts-item := ProductRailItem {
             label: @tr("Contacts");
             outline-icon: @image-url("../icons/lucide/outline/contacts.svg");
@@ -309,6 +320,18 @@ export component CompactProductNav inherits Rectangle {
             interactive: root.interactive;
             clicked => { root.select-view("contacts"); }
         }
+        CompactProductNavItem {
+            horizontal-stretch: 1;
+            label: @tr("Profiles");
+            outline-icon: @image-url("../icons/lucide/outline/shield.svg");
+            filled-icon: @image-url("../icons/lucide/filled/shield.svg");
+            active: root.active-view == "profiles";
+            accent-color: root.accent-color;
+            active-background: root.accent-background;
+            muted-color: root.muted-color;
+            interactive: root.interactive;
+            clicked => { root.select-view("profiles"); }
+        }
     }
 }
 
@@ -421,6 +444,7 @@ component TabItem inherits Rectangle {
     private property <string> workspace-name: root.workspace == "calendar" ? @tr("Calendar")
         : root.workspace == "files" ? @tr("Files")
         : root.workspace == "contacts" ? @tr("Contacts")
+        : root.workspace == "profiles" ? @tr("Profiles")
         : root.workspace == "settings" ? @tr("Settings")
         : @tr("Mail");
     private property <string> saved-title: MailboxWords.title(root.entry.mailbox, root.entry.title);
