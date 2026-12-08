@@ -308,19 +308,33 @@ pub async fn create_profile(
     if let Some((manual, password)) = proxy {
         body["proxy"] = Value::String(proxy_line(manual, password));
     }
-    let response = client()?
-        .post(endpoint(&format!("/create-profile-custom"), &[("is_local", "true")]))
-        .json(&body)
-        .send()
-        .await
-        .map_err(unreachable)?;
-    let body = read(response).await?;
-    let content = body.get("content").or(body.get("data")).unwrap_or(&body);
+    // On this computer first; a Hidemium without local storage turned on
+    // keeps its profiles in the cloud, so the profile goes there instead.
+    let created = match create_in(&body, true).await {
+        Err(CoreError::Other(message)) if needs_cloud(&message) => create_in(&body, false).await?,
+        created => created?,
+    };
+    let content = created.get("content").or(created.get("data")).unwrap_or(&created);
     let uuid = text(content, "uuid");
     if uuid.is_empty() {
         return Err(CoreError::Other("Hidemium didn't say which profile it created.".into()));
     }
     Ok(uuid)
+}
+
+async fn create_in(body: &Value, local: bool) -> Result<Value> {
+    let response = client()?
+        .post(endpoint("/create-profile-custom", &[("is_local", if local { "true" } else { "false" })]))
+        .json(body)
+        .send()
+        .await
+        .map_err(unreachable)?;
+    read(response).await
+}
+
+/// Whether Hidemium refused a local profile because local storage is off.
+fn needs_cloud(message: &str) -> bool {
+    message.to_ascii_lowercase().contains("active local")
 }
 
 /// Give a Hidemium profile this proxy, so its browser leaves from the same
@@ -365,11 +379,13 @@ pub async fn open_url(uuid: &str, url: &str) -> Result<()> {
         .and_then(|port| u16::try_from(port).ok())
         .filter(|port| *port != 0)
         .ok_or_else(|| CoreError::Other("Hidemium didn't start the profile's browser.".into()))?;
-    // The browser takes a moment to answer once started.
+    // The browser takes a moment to answer once started, longer the first
+    // time a cloud profile is opened on this computer.
+    let target = new_tab_target(port, url);
     let mut last_error = None;
-    for _ in 0..20 {
+    for _ in 0..60 {
         match http
-            .put(format!("http://127.0.0.1:{port}/json/new?{url}"))
+            .put(&target)
             .send()
             .await
         {
@@ -383,6 +399,14 @@ pub async fn open_url(uuid: &str, url: &str) -> Result<()> {
         "The Hidemium browser didn't open the page: {}",
         last_error.unwrap_or_default()
     )))
+}
+
+/// The DevTools address that opens `url` in a new tab. The browser takes
+/// the page from the whole query and decodes it once, so the page is encoded
+/// whole: left as it is, its own `&` and `%` would cut it short.
+fn new_tab_target(port: u16, url: &str) -> String {
+    let encoded = percent_encoding::utf8_percent_encode(url, percent_encoding::NON_ALPHANUMERIC);
+    format!("http://127.0.0.1:{port}/json/new?{encoded}")
 }
 
 /// A User-Agent for this browser, operating system and version, as such a
@@ -443,6 +467,22 @@ pub fn user_agent(fingerprint: &ProfileFingerprint) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_whole_sign_in_page_reaches_the_new_tab() {
+        let url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=a.b&redirect_uri=http%3A%2F%2F127.0.0.1%3A5%2Fcb&scope=x+y";
+        let target = new_tab_target(40000, url);
+        let query = target.split_once('?').unwrap().1;
+        assert!(!query.contains('&'));
+        let decoded = percent_encoding::percent_decode_str(query).decode_utf8().unwrap();
+        assert_eq!(decoded, url);
+    }
+
+    #[test]
+    fn a_hidemium_without_local_storage_creates_in_the_cloud() {
+        assert!(needs_cloud("Hidemium: Please active local before create profile"));
+        assert!(!needs_cloud("Hidemium: Profile limit reached"));
+    }
 
     #[test]
     fn rotating_sessions_name_themselves_in_the_user_name() {

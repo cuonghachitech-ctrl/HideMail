@@ -1120,6 +1120,12 @@ pub(super) fn register_settings_preference_callbacks(
             &runtime_for_profiles,
             &settings,
         );
+        if let Some(error) = &identity_failure {
+            tracing::warn!(%error, "could not save the profile's fingerprint or proxy");
+            app.global::<crate::ProfileEditor>().set_error(
+                format!("Saved the name, but not the fingerprint or proxy: {error}").into(),
+            );
+        }
         match (identity_failure, failure) {
             (Some(error), _) => app.set_sync_status(UiMessage::detail(
                 "Profile saved, but not its fingerprint or proxy: {}",

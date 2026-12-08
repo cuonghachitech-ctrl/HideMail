@@ -87,14 +87,20 @@ export component ProfileEditorDialog inherits Rectangle {
             ProfileEditor.error = @tr("Name the profile before adding accounts to it.");
             return;
         }
+        ProfileEditor.error = "";
         let saved-id = root.save(ProfileEditor.id, ProfileEditor.name, ProfileEditor.color);
         if saved-id == "" {
-            ProfileEditor.error = @tr("Could not save this profile. Check the name and try again.");
+            if ProfileEditor.error == "" {
+                ProfileEditor.error = @tr("Could not save this profile. Check the name and try again.");
+            }
             return;
         }
         ProfileEditor.id = saved-id;
-        ProfileEditor.error = "";
         root.saved();
+        // The Fingerprint or Proxy tab could not be saved: no sign-in yet.
+        if ProfileEditor.error != "" {
+            return;
+        }
         // A Hidemium profile made on saving is linked from now on.
         ProfileIdentity.load(saved-id);
         ProfileIdentity.joining-profile = saved-id;
@@ -326,11 +332,16 @@ export component ProfileEditorDialog inherits Rectangle {
                                 primary: true;
                                 enabled: ProfileEditor.name != "";
                                 clicked => {
+                                    ProfileEditor.error = "";
                                     let saved-id = root.save(ProfileEditor.id, ProfileEditor.name, ProfileEditor.color);
                                     if saved-id != "" {
+                                        ProfileEditor.id = saved-id;
                                         root.saved();
-                                        root.close();
-                                    } else {
+                                        // Stay open on what could not be saved.
+                                        if ProfileEditor.error == "" {
+                                            root.close();
+                                        }
+                                    } else if ProfileEditor.error == "" {
                                         ProfileEditor.error = @tr("Could not save this profile. Check the name and try again.");
                                     }
                                 }
