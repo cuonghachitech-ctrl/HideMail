@@ -29,6 +29,13 @@ Quy tắc mà phần lõi (`hidemail-core`) bắt buộc:
    - IMAP, SMTP và Gmail API đi qua proxy của profile;
    - các yêu cầu HTTP gửi User-Agent của profile.
 
+4. **Không có profile Hidemium thì không đăng nhập.** App không bao giờ mở
+   trang đăng nhập của một Profile trong trình duyệt của máy (Safari, Chrome):
+   trình duyệt đó mang danh tính thật của máy Mac. Profile mới mặc định
+   "Create a new one": khi lưu, app tạo profile Hidemium với fingerprint đã
+   chọn. Bấm Gmail/Outlook trên một Profile chưa liên kết sẽ mở tab
+   Fingerprint để tạo hoặc liên kết profile Hidemium trước.
+
 Vì vậy, với Google, mỗi tài khoản luôn xuất hiện từ một máy (fingerprint) và một
 IP (proxy) riêng, không dùng chung với tài khoản nào khác.
 

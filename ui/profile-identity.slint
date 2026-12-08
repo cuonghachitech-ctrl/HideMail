@@ -89,7 +89,7 @@ export component ProfileFingerprintTab inherits VerticalLayout {
     FlushSelectRow {
         title: @tr("Hidemium profile");
         description: ProfileIdentity.hidemium-mode == 0
-            ? @tr("Accounts sign in through your usual browser.")
+            ? @tr("No account can sign in until this profile has a Hidemium profile.")
             : ProfileIdentity.hidemium-mode == 1
             ? @tr("Saving makes a Hidemium profile with this fingerprint, and accounts sign in through it.")
             : @tr("Accounts sign in through this Hidemium profile's browser, with its fingerprint.");

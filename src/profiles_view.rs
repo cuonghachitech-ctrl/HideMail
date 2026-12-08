@@ -186,6 +186,7 @@ fn rebuild(app: &AppWindow) {
                 provider: account.map(|row| row.provider.clone()).unwrap_or_default(),
                 account_count: i32::try_from(profile.account_ids.len()).unwrap_or(i32::MAX),
                 hidemium: profile.fingerprint.hidemium_name.as_str().into(),
+                linked: !profile.fingerprint.hidemium_uuid.is_empty(),
                 proxy: proxy_label(profile, &settings).into(),
                 rotating: matches!(profile.proxy, ProfileProxy::Rotating { .. }),
                 status: known.status,

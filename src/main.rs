@@ -7380,6 +7380,26 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     None
                 }
             };
+            // A profile signs in only in its own Hidemium browser: the
+            // system browser would show Google the Mac's own identity.
+            if joining.is_some() && hidemium.is_none() {
+                let _ = updates
+                    .send(UiTaskUpdate {
+                        message: UiMessage::plain(
+                            "This profile has no Hidemium profile. Open Profiles, choose Edit, and create or link one in Fingerprint before you sign in.",
+                        ),
+                        accounts: None,
+                        calendar_connections: None,
+                        carddav_connections: None,
+                        calendar_error: None,
+                        account_removal: None,
+                        clear_account_form: false,
+                        finishes_account_setup: false,
+                        finishes_oauth: true,
+                    })
+                    .await;
+                return;
+            }
             let result = core
                 .start_oauth_with_calendar(provider, connect_calendar, move |url| match &hidemium {
                     Some(uuid) => {

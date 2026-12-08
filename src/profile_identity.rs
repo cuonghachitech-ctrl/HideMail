@@ -233,14 +233,15 @@ fn load(app: &AppWindow, profile_id: &str) {
     ui.set_proxy_failed(false);
     ui.set_password(SharedString::new());
     ui.set_password_saved(false);
-    // A new profile starts as a recent Chrome on Windows, without Hidemium.
+    // A new profile starts as a recent Chrome on Windows, with a Hidemium
+    // profile of its own: it signs in only there.
     let new_profile = ProfileFingerprint {
         platform: "win".into(),
         browser: "chrome".into(),
         ..Default::default()
     };
     show_fingerprint(&ui, &new_profile);
-    ui.set_hidemium_mode(0);
+    ui.set_hidemium_mode(1);
     ui.set_hidemium_uuid(SharedString::new());
     ui.set_hidemium_name(SharedString::new());
     ui.set_proxy_mode(0);
@@ -289,7 +290,8 @@ fn load(app: &AppWindow, profile_id: &str) {
                     show_fingerprint(&ui, &profile.fingerprint);
                 }
                 let linked = !profile.fingerprint.hidemium_uuid.is_empty();
-                ui.set_hidemium_mode(if linked { 2 } else { 0 });
+                // A profile without one is offered a new one: it signs in only there.
+                ui.set_hidemium_mode(if linked { 2 } else { 1 });
                 ui.set_hidemium_uuid(profile.fingerprint.hidemium_uuid.as_str().into());
                 ui.set_hidemium_name(profile.fingerprint.hidemium_name.as_str().into());
                 match &profile.proxy {

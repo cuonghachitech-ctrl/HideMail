@@ -2586,6 +2586,10 @@ export component AppWindow inherits Window {
                 busy: root.account_setup_in_progress || root.oauth_in_progress || root.oauth_settings_saving;
                 new-profile => { profile-editor.open-new(-1); }
                 edit(row) => { profile-editor.edit(row.id, row.name, row.color); }
+                link-hidemium(row) => {
+                    profile-editor.edit(row.id, row.name, row.color);
+                    ProfileIdentity.tab = 1;
+                }
                 add-account(profile-id, provider) => {
                     ProfileIdentity.joining-profile = profile-id;
                     if provider == "mail" {

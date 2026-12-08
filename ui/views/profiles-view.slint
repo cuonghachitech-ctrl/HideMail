@@ -20,6 +20,8 @@ export struct ProfileCardRow {
     provider: string,
     account-count: int,
     hidemium: string,
+    // Whether a Hidemium profile is linked: an account signs in only there.
+    linked: bool,
     // The proxy, never with its password.
     proxy: string,
     rotating: bool,
@@ -94,6 +96,8 @@ export component ProfilesView inherits Rectangle {
     in property <bool> busy: false;
     callback new-profile();
     callback edit(ProfileCardRow);
+    // Open the editor on Fingerprint, to give the profile a Hidemium profile.
+    callback link-hidemium(ProfileCardRow);
     // Add an account to this profile: "gmail", "microsoft" or "mail".
     callback add-account(string, string);
 
@@ -410,7 +414,7 @@ export component ProfilesView inherits Rectangle {
                                 colorize-icon: false;
                                 icon: @image-url("../icons/brand/gmail.svg");
                                 enabled: !root.busy && root.google-available;
-                                clicked => { root.add-account(row.id, "gmail"); }
+                                clicked => { if row.linked { root.add-account(row.id, "gmail"); } else { root.link-hidemium(row); } }
                             }
                             if row.account == "" : Button {
                                 height: LayoutMetrics.medium-control-height;
@@ -420,14 +424,14 @@ export component ProfilesView inherits Rectangle {
                                 colorize-icon: false;
                                 icon: @image-url("../icons/brand/outlook.svg");
                                 enabled: !root.busy && root.microsoft-available;
-                                clicked => { root.add-account(row.id, "microsoft"); }
+                                clicked => { if row.linked { root.add-account(row.id, "microsoft"); } else { root.link-hidemium(row); } }
                             }
                             if row.account == "" : Button {
                                 height: LayoutMetrics.medium-control-height;
                                 width: max(72px, self.content-width);
                                 text: @tr("Other mail");
                                 enabled: !root.busy;
-                                clicked => { root.add-account(row.id, "mail"); }
+                                clicked => { if row.linked { root.add-account(row.id, "mail"); } else { root.link-hidemium(row); } }
                             }
                             if row.status != 4 : Button {
                                 height: LayoutMetrics.medium-control-height;
