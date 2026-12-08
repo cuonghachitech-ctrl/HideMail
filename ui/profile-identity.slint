@@ -53,6 +53,12 @@ export global ProfileIdentity {
     in-out property <bool> proxy-failed: false;
     in property <bool> proxy-checking: false;
 
+    // The profile the next account added from its editor joins, until that
+    // sign-in starts or the account form closes.
+    in-out property <string> joining-profile;
+    // Counts accounts added, so an open editor lists the new one.
+    in-out property <int> joined: 0;
+
     // Fill the tabs for this profile, or a new one for "".
     callback load(string);
     callback members-changed();

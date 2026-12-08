@@ -1322,6 +1322,46 @@ export component SettingsDialog inherits Rectangle {
         root.profile-editor-open = true;
     }
 
+    // Save the profile, then add a new account to it: Gmail and Outlook sign
+    // in through the profile's browser and proxy, other mail through the
+    // account form.
+    function add-profile-account(provider: string) {
+        if root.profile-editor-name == "" {
+            root.profile-editor-error = @tr("Name the profile before adding accounts to it.");
+            return;
+        }
+        let saved-id = root.save_mail_profile(root.profile-editor-id, root.profile-editor-name, root.profile-editor-color);
+        if saved-id == "" {
+            root.profile-editor-error = @tr("Could not save this profile. Check the name and try again.");
+            return;
+        }
+        root.profile-editor-id = saved-id;
+        root.profile-editor-error = "";
+        // A Hidemium profile made on saving is linked from now on.
+        ProfileIdentity.load(saved-id);
+        ProfileIdentity.joining-profile = saved-id;
+        if provider == "mail" {
+            root.close-profile-editor();
+            root.open_new_mail_account();
+        } else {
+            root.start_oauth(provider);
+        }
+    }
+
+    // An account was added: list it in the open editor.
+    private property <int> accounts-joined: ProfileIdentity.joined;
+    changed accounts-joined => {
+        if root.profile-editor-open && root.profile-editor-id != "" {
+            root.prepare_profile_members(root.profile-editor-id, -1);
+            ProfileIdentity.members-changed();
+        }
+    }
+    changed account_form_open => {
+        if !root.account_form_open {
+            ProfileIdentity.joining-profile = "";
+        }
+    }
+
     function close-profile-editor() {
         root.profile-editor-open = false;
         root.profile-editor-id = "";
@@ -5398,6 +5438,52 @@ export component SettingsDialog inherits Rectangle {
                                         ProfileIdentity.members-changed();
                                     }
                                 }
+                            }
+                            Text { text: @tr("Add a new account"); color: root.secondary-text; font-size: TypeScale.caption; font-weight: 600; }
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Button {
+                                    horizontal-stretch: 1;
+                                    height: LayoutMetrics.medium-control-height;
+                                    text: @tr("Gmail");
+                                    has-icon: true;
+                                    colorize-icon: false;
+                                    icon: @image-url("../icons/brand/gmail.svg");
+                                    enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.google_oauth_available;
+                                    clicked => { root.add-profile-account("gmail"); }
+                                }
+                                Button {
+                                    horizontal-stretch: 1;
+                                    height: LayoutMetrics.medium-control-height;
+                                    text: @tr("Outlook");
+                                    has-icon: true;
+                                    colorize-icon: false;
+                                    icon: @image-url("../icons/brand/outlook.svg");
+                                    enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving && root.microsoft_oauth_available;
+                                    clicked => { root.add-profile-account("microsoft"); }
+                                }
+                                Button {
+                                    horizontal-stretch: 1;
+                                    height: LayoutMetrics.medium-control-height;
+                                    text: @tr("Other mail");
+                                    has-icon: true;
+                                    icon: @image-url("../icons/lucide/outline/mail.svg");
+                                    enabled: !root.account_setup_in_progress && !root.oauth_in_progress && !root.oauth_settings_saving;
+                                    clicked => { root.add-profile-account("mail"); }
+                                }
+                            }
+                            Text {
+                                text: root.oauth_in_progress
+                                    ? @tr("Finish signing in in the browser. The account joins this profile.")
+                                    : @tr("Saves the profile, then signs the account in through its fingerprint and proxy.");
+                                color: root.faint-text;
+                                font-size: TypeScale.caption;
+                                wrap: word-wrap;
+                            }
+                            if root.oauth_in_progress : Button {
+                                height: LayoutMetrics.medium-control-height;
+                                text: @tr("Cancel sign-in");
+                                clicked => { root.cancel_oauth(); }
                             }
                             if ProfileIdentity.members-checked > 1 : Text {
                                 text: @tr("{} accounts share this profile's fingerprint and proxy, so mail servers can tell they belong together. Give each account its own profile to keep them apart.", ProfileIdentity.members-checked);

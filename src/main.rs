@@ -638,6 +638,15 @@ struct AccountPresentationSettings {
     account_colors: HashMap<String, String>,
 }
 
+/// The profile whose editor is adding an account, once: the sign-in it
+/// starts uses it up.
+fn take_joining_profile(app: &AppWindow) -> Option<String> {
+    let identity = app.global::<ProfileIdentity>();
+    let joining = identity.get_joining_profile();
+    identity.set_joining_profile(slint::SharedString::new());
+    (!joining.is_empty()).then(|| joining.to_string())
+}
+
 impl AccountPresentationSettings {
     fn from_settings(settings: &Settings) -> Self {
         Self {
@@ -5640,6 +5649,11 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     snapshot.accounts,
                     snapshot.configs,
                 );
+                // An open profile editor lists the account just added.
+                if update.finishes_oauth || update.finishes_account_setup {
+                    let identity = app.global::<ProfileIdentity>();
+                    identity.set_joined(identity.get_joined().wrapping_add(1));
+                }
             }
             let mut refresh_account_rows = false;
             if let Some(mut connections) = update.calendar_connections {
@@ -7238,10 +7252,24 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                 },
             };
             app.set_account_setup_in_progress(true);
+            // An account added from a profile's editor joins that profile,
+            // and connects through its proxy from the start.
+            let joining = take_joining_profile(&app);
             let updates = ui_task_tx_for_account.clone();
             runtime_for_account.spawn(async move {
+                if let Some(profile_id) = joining.as_deref()
+                    && let Err(error) = core.file_core().set_setup_profile(Some(profile_id)).await
+                {
+                    tracing::warn!(%error, "could not use the profile for the new account");
+                }
                 let update = match core.add_password_account(args).await {
                     Ok(account) => {
+                        if let Some(profile_id) = joining
+                            && let Err(error) =
+                                core.assign_account_profile(account.id, Some(profile_id)).await
+                        {
+                            tracing::warn!(%error, "could not add the new account to the profile");
+                        }
                         // The account actor starts its first sync as soon as it
                         // is created. Waiting for that potentially enormous
                         // mailbox here would only hold the setup UI hostage.
@@ -7332,13 +7360,16 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let updates = ui_task_tx_for_oauth.clone();
         let browser_app = app.as_weak();
         let opener = opener_for_oauth.clone();
-        // The account joins the profile in view, and signs in as its member:
-        // through its proxy and its Hidemium profile.
-        let joining = state_for_oauth
-            .borrow()
-            .account_presentation
-            .active_profile_id()
-            .map(str::to_owned);
+        // The account joins the profile whose editor added it, or else the
+        // profile in view, and signs in as its member: through its proxy and
+        // its Hidemium profile.
+        let joining = take_joining_profile(&app).or_else(|| {
+            state_for_oauth
+                .borrow()
+                .account_presentation
+                .active_profile_id()
+                .map(str::to_owned)
+        });
         runtime_for_oauth.spawn(async move {
             let hidemium = match core.file_core().set_setup_profile(joining.as_deref()).await {
                 Ok(hidemium) => hidemium,
