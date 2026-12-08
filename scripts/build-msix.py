@@ -89,13 +89,13 @@ def pri_config(makepri, directory):
 
 
 def pack(arch, version, layout_source, output):
-    for name in ("flectar-mail.exe", "pdfium.dll"):
+    for name in ("hidemail.exe", "pdfium.dll"):
         if not (layout_source / name).is_file():
             raise FileNotFoundError(f"{layout_source / name} is missing; stage the Windows package first")
     text = manifest(version, arch)
     makeappx, makepri = sdk_tool("makeappx.exe"), sdk_tool("makepri.exe")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="flectar-msix-") as directory:
+    with tempfile.TemporaryDirectory(prefix="hidemail-msix-") as directory:
         directory = Path(directory)
         layout = directory / "layout"
         shutil.copytree(layout_source, layout)
@@ -118,7 +118,7 @@ def bundle(version, packages, output):
         raise ValueError("Bundled packages need distinct file names")
     makeappx = sdk_tool("makeappx.exe")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="flectar-msixbundle-") as directory:
+    with tempfile.TemporaryDirectory(prefix="hidemail-msixbundle-") as directory:
         for package in packages:
             shutil.copyfile(package, Path(directory) / package.name)
         run(makeappx, "bundle", "/o", "/bv", version, "/d", directory, "/p", output)

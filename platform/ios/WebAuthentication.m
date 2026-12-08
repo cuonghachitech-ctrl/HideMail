@@ -6,13 +6,13 @@
 // provider's page in a system sheet that shares Safari's sign-in state and
 // returns the redirect to the given custom scheme. Rust tags every session
 // with an id and ignores reports for sessions it has given up on.
-typedef void (*FlectarWebAuthenticationCallback)(long long id, const char *redirect,
+typedef void (*HideMailWebAuthenticationCallback)(long long id, const char *redirect,
                                                  const char *error, bool cancelled);
 
-@interface FlectarWebAuthenticationAnchor : NSObject <ASWebAuthenticationPresentationContextProviding>
+@interface HideMailWebAuthenticationAnchor : NSObject <ASWebAuthenticationPresentationContextProviding>
 @end
 
-@implementation FlectarWebAuthenticationAnchor
+@implementation HideMailWebAuthenticationAnchor
 // The sheet attaches to the window the user is looking at.
 - (ASPresentationAnchor)presentationAnchorForWebAuthenticationSession:(ASWebAuthenticationSession *)session {
     UIWindowScene *fallback = nil;
@@ -33,10 +33,10 @@ typedef void (*FlectarWebAuthenticationCallback)(long long id, const char *redir
 // Accessed only on the main queue.
 static ASWebAuthenticationSession *currentSession;
 static long long currentId;
-static FlectarWebAuthenticationAnchor *anchor;
+static HideMailWebAuthenticationAnchor *anchor;
 
-void flectar_start_web_authentication(long long requestId, const char *url, const char *scheme,
-                                      FlectarWebAuthenticationCallback callback) {
+void hidemail_start_web_authentication(long long requestId, const char *url, const char *scheme,
+                                      HideMailWebAuthenticationCallback callback) {
     NSURL *address = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
     NSString *callbackScheme = [NSString stringWithUTF8String:scheme];
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -78,7 +78,7 @@ void flectar_start_web_authentication(long long requestId, const char *url, cons
                                                     callbackURLScheme:callbackScheme
                                                     completionHandler:completion];
         }
-        if (!anchor) anchor = [[FlectarWebAuthenticationAnchor alloc] init];
+        if (!anchor) anchor = [[HideMailWebAuthenticationAnchor alloc] init];
         session.presentationContextProvider = anchor;
         currentSession = session;
         currentId = requestId;
@@ -89,7 +89,7 @@ void flectar_start_web_authentication(long long requestId, const char *url, cons
     });
 }
 
-void flectar_cancel_web_authentication(long long requestId) {
+void hidemail_cancel_web_authentication(long long requestId) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (currentId == requestId) {
             [currentSession cancel];

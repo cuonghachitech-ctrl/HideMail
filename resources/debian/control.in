@@ -1,11 +1,11 @@
-Package: flectar-mail
+Package: hidemail
 Version: @VERSION@
 Section: mail
 Priority: optional
 Architecture: @ARCHITECTURE@
-Maintainer: Flectar <flectar@users.noreply.github.com>
+Maintainer: HideMail <hidemail@users.noreply.github.com>
 Depends: @DEPENDS@
 Recommends: xdg-desktop-portal, gnome-keyring, gnupg, pinentry-gnome3 | pinentry-qt
-Homepage: https://flectar.com
+Homepage: https://github.com/cuonghachitech-ctrl/HideMail
 Description: Native Slint mail client
- Flectar Mail is a native desktop mail client built with Rust and Slint.
+ HideMail is a native desktop mail client built with Rust and Slint.

@@ -4,7 +4,7 @@
 //! auto-configuration script shows up there as a proxy Android runs on this
 //! device. Android's proxies are HTTP proxies, for web requests only.
 
-use flectar_mail::platform::SystemProxies;
+use hidemail::platform::SystemProxies;
 use jni::{
     JNIEnv, JavaVM,
     objects::{JObject, JString, JValue},
@@ -17,7 +17,7 @@ struct Reader {
 
 /// Read the system's proxy settings with `vm`. The first call counts.
 pub(crate) fn install(vm: JavaVM) {
-    flectar_mail::platform::configure_system_proxy(Reader { vm });
+    hidemail::platform::configure_system_proxy(Reader { vm });
 }
 
 impl SystemProxies for Reader {

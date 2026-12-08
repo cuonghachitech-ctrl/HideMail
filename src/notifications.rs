@@ -29,7 +29,7 @@ use std::{
     time::Duration,
 };
 
-use flectar_mail_core::{
+use hidemail_core::{
     Core,
     events::CoreEvent,
     models::{ActionKind, ActionTarget, MailGrouping, PerformActionArgs, now_ms},
@@ -40,7 +40,7 @@ use tokio::sync::{
     watch,
 };
 
-pub use flectar_mail_core::{NewMailNotification, NotificationBatch, NotificationOutcome};
+pub use hidemail_core::{NewMailNotification, NotificationBatch, NotificationOutcome};
 
 #[cfg(target_os = "windows")]
 #[path = "notifications/windows.rs"]
@@ -376,7 +376,7 @@ pub struct Response {
     pub activation_token: Option<String>,
 }
 
-const PAYLOAD_PREFIX: &str = "flectar-mail-notification:1";
+const PAYLOAD_PREFIX: &str = "hidemail-notification:1";
 
 /// The text a notification carries back to the app when clicked: what it
 /// leads to and what was asked. Systems hand it to the app unchanged. A
@@ -687,7 +687,7 @@ fn core_opened(runtime: &tokio::runtime::Handle, core: &Arc<Core>) {
 
 /// The user brought the app to the foreground, where the Inbox shows what
 /// came while it wasn't running: that is no news for a check in the
-/// background ([`flectar_mail_core::Core::forget_missed`]). The store open
+/// background ([`hidemail_core::Core::forget_missed`]). The store open
 /// now forgets it, and so does the window's as it opens. A store a check
 /// opens later doesn't: the user hasn't seen what came since.
 #[cfg(background_checks)]
@@ -1562,7 +1562,7 @@ mod tests {
         }
         assert_eq!(
             payload(reminder, Act::Snooze),
-            "flectar-mail-notification:1;snooze;3;;;8;1764064800000;1764068400000"
+            "hidemail-notification:1;snooze;3;;;8;1764064800000;1764068400000"
         );
     }
 
@@ -1571,14 +1571,14 @@ mod tests {
         for text in [
             "",
             "mailto:someone@example.com",
-            "flectar-mail-notification:2;open;1;;",
-            "flectar-mail-notification:1;launch;1;;",
-            "flectar-mail-notification:1;open;x;;",
-            "flectar-mail-notification:1;open;1;2",
-            "flectar-mail-notification:1;open;1;2;3;4",
-            "flectar-mail-notification:1;join;1;;;8;0",
-            "flectar-mail-notification:1;join;1;;;8;0;x",
-            "flectar-mail-notification:1;join;1;;;8;0;5;6",
+            "hidemail-notification:2;open;1;;",
+            "hidemail-notification:1;launch;1;;",
+            "hidemail-notification:1;open;x;;",
+            "hidemail-notification:1;open;1;2",
+            "hidemail-notification:1;open;1;2;3;4",
+            "hidemail-notification:1;join;1;;;8;0",
+            "hidemail-notification:1;join;1;;;8;0;x",
+            "hidemail-notification:1;join;1;;;8;0;5;6",
         ] {
             assert_eq!(parse_payload(text), None, "{text}");
         }
@@ -1727,7 +1727,7 @@ mod tests {
             .unwrap();
         let profile = tempfile::tempdir().unwrap();
         let core = runtime
-            .block_on(Core::start(flectar_mail_core::config::Paths::for_tests(
+            .block_on(Core::start(hidemail_core::config::Paths::for_tests(
                 profile.path(),
             )))
             .unwrap();
@@ -1743,7 +1743,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_background_check_tells_of_mail_that_came_while_closed() {
         let profile = tempfile::tempdir().unwrap();
-        let paths = flectar_mail_core::config::Paths::for_tests(profile.path());
+        let paths = hidemail_core::config::Paths::for_tests(profile.path());
         // A POP3 account whose server refuses the connection.
         let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = closed.local_addr().unwrap().port();
@@ -1752,7 +1752,7 @@ mod tests {
         let now = now_ms();
         let (caught_up_at, arrived) = (now - 60 * minute, now - 10 * minute);
         let message_id = {
-            let db = flectar_mail_core::db::Db::open(&paths.db_file()).unwrap();
+            let db = hidemail_core::db::Db::open(&paths.db_file()).unwrap();
             db.write(move |conn| {
                 conn.execute_batch(&format!(
                     "INSERT INTO accounts (id, email, provider, auth_kind, username,
@@ -1778,7 +1778,7 @@ mod tests {
         let core = Core::start_mail_ui_with_credentials(
             paths,
             Arc::new(
-                flectar_mail_core::accounts::credentials::DevelopmentFileCredentialStore::new(
+                hidemail_core::accounts::credentials::DevelopmentFileCredentialStore::new(
                     profile.path().join("credentials.json"),
                 ),
             ),
@@ -1821,12 +1821,12 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn reminders_want_checks_while_a_calendar_syncs() {
         let profile = tempfile::tempdir().unwrap();
-        let paths = flectar_mail_core::config::Paths::for_tests(profile.path());
+        let paths = hidemail_core::config::Paths::for_tests(profile.path());
         let calendar_file = paths.calendar_db_file();
         let core = Core::start_mail_ui_with_credentials(
             paths,
             Arc::new(
-                flectar_mail_core::accounts::credentials::DevelopmentFileCredentialStore::new(
+                hidemail_core::accounts::credentials::DevelopmentFileCredentialStore::new(
                     profile.path().join("credentials.json"),
                 ),
             ),
@@ -1835,7 +1835,7 @@ mod tests {
         .unwrap();
         assert!(!reminders_want_checks(&core, true).await, "no calendar");
 
-        flectar_mail_core::db::Db::open_calendar(&calendar_file)
+        hidemail_core::db::Db::open_calendar(&calendar_file)
             .unwrap()
             .write(|conn| {
                 conn.execute(

@@ -4,7 +4,7 @@
 //! script, at an address, written out, or found by automatic discovery.
 //! Turning them into proxies follows Chromium's reading of the same keys.
 
-use flectar_mail_core::net::proxy::Bypass;
+use hidemail_core::net::proxy::Bypass;
 use url::Url;
 
 /// A proxy server as the settings name it.

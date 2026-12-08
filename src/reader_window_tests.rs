@@ -2,7 +2,7 @@
 //! conversation, which shows it, acts on it alone, and closes once the
 //! conversation leaves.
 use super::*;
-use flectar_mail_core::accounts::credentials::DevelopmentFileCredentialStore;
+use hidemail_core::accounts::credentials::DevelopmentFileCredentialStore;
 use slint::platform::{
     Platform, WindowAdapter,
     software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -82,11 +82,11 @@ fn conversations_open_in_windows_of_their_own_and_close_once_they_leave() {
     let dir = tempfile::tempdir().unwrap();
     let core = runtime
         .block_on(CoreMailSource::start(
-            flectar_mail_core::config::Paths::for_tests(dir.path()),
+            hidemail_core::config::Paths::for_tests(dir.path()),
             Arc::new(DevelopmentFileCredentialStore::new(
                 dir.path().join("credentials.json"),
             )),
-            Arc::new(flectar_mail_core::oauth::redirect::LoopbackRedirectBroker::default()),
+            Arc::new(hidemail_core::oauth::redirect::LoopbackRedirectBroker::default()),
         ))
         .unwrap();
     seed_inbox(&runtime, &core);

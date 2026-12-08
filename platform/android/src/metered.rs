@@ -35,7 +35,7 @@ pub fn install(app: &slint::android::AndroidApp) -> Result<(), String> {
             activity: Mutex::new(activity),
         })
         .map_err(|_| "Metered connection bridge already initialized")?;
-    flectar_mail::platform::configure_metered(|| match metered() {
+    hidemail::platform::configure_metered(|| match metered() {
         Ok(metered) => metered,
         Err(error) => {
             tracing::debug!(%error, "could not ask whether the network is metered");

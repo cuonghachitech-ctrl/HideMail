@@ -1,3 +1,15 @@
+# HideMail and the Flectar trademarks
+
+HideMail is a modified distribution derived from Flectar Mail. It is not
+produced, sponsored, endorsed, or supported by Flectar. "Flectar" and
+"Flectar Mail" are trademarks of Flectar and appear in this repository only
+to identify the upstream project and its copyright holders.
+
+The upstream trademark policy that applies to the Flectar names follows,
+unchanged.
+
+---
+
 # Flectar trademark policy
 
 The Flectar name, Flectar Mail name, Flectar logos, Flectar Mail icon, and

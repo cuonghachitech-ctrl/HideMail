@@ -1,22 +1,22 @@
 #import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
 
-// Scans a QR code with the camera, to pair devices in Flectar Mail Sync. iOS
+// Scans a QR code with the camera, to pair devices in HideMail Sync. iOS
 // has no scanner an app can use without camera access, so iOS asks for it the
 // first time. The camera only reads the code: no picture is kept or sent.
 
-typedef void (*FlectarQrCallback)(const char *text, int outcome);
+typedef void (*HideMailQrCallback)(const char *text, int outcome);
 
 // What a scan ended with, for Rust (src/platform/ios/qr_scanner.rs).
 enum {
-    FlectarQrCode = 0,
-    FlectarQrClosed = 1,
-    FlectarQrDenied = 2,
-    FlectarQrFailed = 3,
+    HideMailQrCode = 0,
+    HideMailQrClosed = 1,
+    HideMailQrDenied = 2,
+    HideMailQrFailed = 3,
 };
 
-@interface FlectarQrScanner : UIViewController <AVCaptureMetadataOutputObjectsDelegate>
-@property(nonatomic) FlectarQrCallback callback;
+@interface HideMailQrScanner : UIViewController <AVCaptureMetadataOutputObjectsDelegate>
+@property(nonatomic) HideMailQrCallback callback;
 @property(nonatomic, copy) NSString *hint;
 @property(nonatomic, copy) NSString *close;
 @property(nonatomic, strong) AVCaptureSession *session;
@@ -25,9 +25,9 @@ enum {
 @end
 
 // The scanner on screen, accessed only on the main queue.
-static FlectarQrScanner *current;
+static HideMailQrScanner *current;
 
-@implementation FlectarQrScanner
+@implementation HideMailQrScanner
 
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -39,7 +39,7 @@ static FlectarQrScanner *current;
     AVCaptureMetadataOutput *output = [AVCaptureMetadataOutput new];
     AVCaptureSession *session = [AVCaptureSession new];
     if (!input || ![session canAddInput:input] || ![session canAddOutput:output]) {
-        [self finish:nil outcome:FlectarQrFailed];
+        [self finish:nil outcome:HideMailQrFailed];
         return;
     }
     [session addInput:input];
@@ -97,7 +97,7 @@ static FlectarQrScanner *current;
 }
 
 - (void)closeTapped {
-    [self finish:nil outcome:FlectarQrClosed];
+    [self finish:nil outcome:HideMailQrClosed];
 }
 
 - (void)captureOutput:(AVCaptureOutput *)output
@@ -107,7 +107,7 @@ static FlectarQrScanner *current;
         if ([object isKindOfClass:AVMetadataMachineReadableCodeObject.class]) {
             NSString *text = ((AVMetadataMachineReadableCodeObject *)object).stringValue;
             if (text) {
-                [self finish:text outcome:FlectarQrCode];
+                [self finish:text outcome:HideMailQrCode];
                 return;
             }
         }
@@ -122,7 +122,7 @@ static FlectarQrScanner *current;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         [session stopRunning];
     });
-    FlectarQrCallback callback = self.callback;
+    HideMailQrCallback callback = self.callback;
     NSString *answer = [text copy];
     UIViewController *presenter = self.presentingViewController;
     void (^answerRust)(void) = ^{
@@ -153,13 +153,13 @@ static UIViewController *presentingController(void) {
     return presenter;
 }
 
-static void present(NSString *hint, NSString *close, FlectarQrCallback callback) {
+static void present(NSString *hint, NSString *close, HideMailQrCallback callback) {
     UIViewController *presenter = presentingController();
     if (!presenter || current) {
-        callback("The scanner can't open right now.", FlectarQrFailed);
+        callback("The scanner can't open right now.", HideMailQrFailed);
         return;
     }
-    FlectarQrScanner *scanner = [FlectarQrScanner new];
+    HideMailQrScanner *scanner = [HideMailQrScanner new];
     scanner.callback = callback;
     scanner.hint = hint;
     scanner.close = close;
@@ -168,11 +168,11 @@ static void present(NSString *hint, NSString *close, FlectarQrCallback callback)
     [presenter presentViewController:scanner animated:YES completion:nil];
 }
 
-bool flectar_qr_can_scan(void) {
+bool hidemail_qr_can_scan(void) {
     return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo] != nil;
 }
 
-void flectar_qr_scan(const char *hint, const char *close, FlectarQrCallback callback) {
+void hidemail_qr_scan(const char *hint, const char *close, HideMailQrCallback callback) {
     NSString *hintText = hint ? [NSString stringWithUTF8String:hint] : @"";
     NSString *closeText = close ? [NSString stringWithUTF8String:close] : @"";
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -185,12 +185,12 @@ void flectar_qr_scan(const char *hint, const char *close, FlectarQrCallback call
                     if (granted) {
                         present(hintText, closeText, callback);
                     } else {
-                        callback(NULL, FlectarQrDenied);
+                        callback(NULL, HideMailQrDenied);
                     }
                 });
             }];
         } else {
-            callback(NULL, FlectarQrDenied);
+            callback(NULL, HideMailQrDenied);
         }
     });
 }

@@ -9,7 +9,7 @@
 //! the mail in a new folder on this device, which starts the mail kept there
 //! when there's none yet (#590).
 use super::*;
-use flectar_mail_core::events::TransferReport;
+use hidemail_core::events::TransferReport;
 
 /// Folders listed under Recent, at most.
 const RECENT_TARGETS: usize = 5;
@@ -480,7 +480,7 @@ pub(super) fn attach(
             let jmap = |account_id: i64| {
                 state.connected_accounts.iter().any(|account| {
                     account.id == account_id
-                        && account.mail_protocol == flectar_mail_core::models::MailProtocol::Jmap
+                        && account.mail_protocol == hidemail_core::models::MailProtocol::Jmap
                 })
             };
             let targets = move_targets(&state.mailboxes, &account_ids, from, mode, &jmap);

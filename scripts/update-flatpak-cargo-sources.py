@@ -9,7 +9,7 @@ flatpak-cargo-generator does, and its output format is kept, so either tool
 can regenerate the file.
 
 Git dependencies are read from bare clones under
-$XDG_CACHE_HOME/flectar-flatpak-git, which this script creates and updates.
+$XDG_CACHE_HOME/hidemail-flatpak-git, which this script creates and updates.
 
 Usage: scripts/update-flatpak-cargo-sources.py [--check]
 """
@@ -55,7 +55,7 @@ def git(*args: str, cwd: pathlib.Path) -> str:
 def repository_manifests(url: str, commit: str) -> dict[str, dict[str, Any]]:
     """Every Cargo.toml of the repository at `commit`, by directory."""
     cache = pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".cache"))
-    clone = cache / "flectar-flatpak-git" / re.sub(r"[^A-Za-z0-9.-]", "_", url)
+    clone = cache / "hidemail-flatpak-git" / re.sub(r"[^A-Za-z0-9.-]", "_", url)
     if not clone.exists():
         clone.parent.mkdir(parents=True, exist_ok=True)
         git("clone", "--bare", "--quiet", url, str(clone), cwd=clone.parent)

@@ -4,7 +4,7 @@
 //! nothing online. The core checks the server name and the handshake
 //! signatures, and asks this for every TLS connection, mail and HTTP alike.
 
-use flectar_mail::flectar_mail_core::net::tls::{
+use hidemail::hidemail_core::net::tls::{
     PlatformTrust, PlatformTrustError, use_platform_trust,
 };
 use jni::{
@@ -13,7 +13,7 @@ use jni::{
 };
 use std::sync::Arc;
 
-const SYSTEM_TRUST: &str = "com.flectar.mail.SystemTrust";
+const SYSTEM_TRUST: &str = "com.hachitech.hidemail.SystemTrust";
 
 /// SystemTrust.java, from any thread.
 struct AndroidTrust {

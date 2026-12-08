@@ -6,9 +6,9 @@
 # names and logos without permission. Run it after interface changes, as
 # scripts/generate-screenshots.sh, and commit the images it writes.
 #
-# The feature graphic is set in Flectar's brand fonts, which stay in the
-# private flectar.com repository and never enter this one. The render reads
-# them from a checkout of it, FLECTAR_SITE or else flectar.com next to the
+# The feature graphic is set in HideMail's brand fonts, which stay in the
+# private github.com/cuonghachitech-ctrl/HideMail repository and never enter this one. The render reads
+# them from a checkout of it, HIDEMAIL_SITE or else github.com/cuonghachitech-ctrl/HideMail next to the
 # main checkout of this repository. Without one, the script renders the
 # screenshots and leaves the feature graphic as it is.
 #
@@ -42,19 +42,19 @@ done
   exit 1
 }
 
-# Worktrees share the main checkout's git directory, so flectar.com is found
+# Worktrees share the main checkout's git directory, so github.com/cuonghachitech-ctrl/HideMail is found
 # next to the main checkout from any of them.
-site="${FLECTAR_SITE:-}"
+site="${HIDEMAIL_SITE:-}"
 if [[ -z "$site" ]]; then
   git_dir="$(git -C "$repo_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null ||
     echo "$repo_dir/.git")"
-  site="$(dirname "$(dirname "$git_dir")")/flectar.com"
+  site="$(dirname "$(dirname "$git_dir")")/github.com/cuonghachitech-ctrl/HideMail"
 fi
 brand_fonts="$site/src/assets/fonts"
-if [[ -f "$brand_fonts/FlectarSerif-Regular.woff2" && -f "$brand_fonts/FlectarGrotesk-VF.woff2" ]]; then
+if [[ -f "$brand_fonts/HideMailSerif-Regular.woff2" && -f "$brand_fonts/HideMailGrotesk-VF.woff2" ]]; then
   feature_graphic=true
-elif [[ -n "${FLECTAR_SITE:-}" ]]; then
-  echo "FLECTAR_SITE has no Flectar Serif and Flectar Grotesk in src/assets/fonts" >&2
+elif [[ -n "${HIDEMAIL_SITE:-}" ]]; then
+  echo "HIDEMAIL_SITE has no HideMail Serif and HideMail Grotesk in src/assets/fonts" >&2
   exit 1
 else
   feature_graphic=false
@@ -167,9 +167,9 @@ prepare 5-inbox-dark dark mail week "$data"
 # README's screenshots.
 prepare 2-message light mail week "$message_data"
 echo "Rendering the open message's body"
-FLECTAR_SCREENSHOT_DATA="$temporary_dir/2-message/data.json" \
-FLECTAR_EMAIL_SCREENSHOTS="$temporary_dir/email" cargo test --quiet --locked \
-  --manifest-path "$repo_dir/Cargo.toml" -p flectar-mail --lib \
+HIDEMAIL_SCREENSHOT_DATA="$temporary_dir/2-message/data.json" \
+HIDEMAIL_EMAIL_SCREENSHOTS="$temporary_dir/email" cargo test --quiet --locked \
+  --manifest-path "$repo_dir/Cargo.toml" -p hidemail --lib \
   screenshot_email::store_email_screenshot -- --ignored --exact
 prepare 2-message light mail week "$message_data" "$(<"$temporary_dir/email/store-email.json")"
 
@@ -188,13 +188,13 @@ if [[ "$feature_graphic" == true ]]; then
   graphic="$temporary_dir/graphic"
   mkdir -p "$graphic/fonts"
   cp "$store_dir/feature-graphic.html" "$temporary_dir/1-inbox/screen.png" "$graphic/"
-  cp "$repo_dir/resources/app-icon/flectar-mail-masked.svg" "$graphic/icon.svg"
-  cp "$brand_fonts/FlectarSerif-Regular.woff2" "$brand_fonts/FlectarGrotesk-VF.woff2" "$graphic/fonts/"
+  cp "$repo_dir/resources/app-icon/hidemail-masked.svg" "$graphic/icon.svg"
+  cp "$brand_fonts/HideMailSerif-Regular.woff2" "$brand_fonts/HideMailGrotesk-VF.woff2" "$graphic/fonts/"
   echo "Rendering the feature graphic"
   capture "$graphic/feature-graphic.html" 1024 500 1 "$temporary_dir/feature-graphic.png"
   python3 "$repo_dir/scripts/png-opaque.py" "$temporary_dir/feature-graphic.png" "$images_dir/featureGraphic.png"
 else
-  echo "Left the feature graphic as it is, since its brand fonts need a flectar.com checkout (FLECTAR_SITE)" >&2
+  echo "Left the feature graphic as it is, since its brand fonts need a github.com/cuonghachitech-ctrl/HideMail checkout (HIDEMAIL_SITE)" >&2
 fi
 
 python3 "$repo_dir/scripts/check-store-listing.py"

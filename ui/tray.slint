@@ -2,7 +2,7 @@
 // the UI font; compiling a SystemTrayIcon alongside it makes Slint create
 // a window adapter just to register that font, which leaks an empty 800x600
 // "Slint Window" into Linux task switchers.
-export component FlectarTray inherits SystemTrayIcon {
+export component HideMailTray inherits SystemTrayIcon {
     in-out property <bool> enabled: false;
     // The unread mail the app icon counts, which Rust also draws on the icon
     // where the tray shows the app's own picture; 0 for none.
@@ -18,12 +18,12 @@ export component FlectarTray inherits SystemTrayIcon {
     // Rust sets the chosen icon's tray image from AppIcon.tray-image, which
     // explains the small size; this compilation unit cannot share globals
     // with app.slint.
-    in property <image> image: @image-url("../resources/app-icon/flectar-mail-tray.png");
+    in property <image> image: @image-url("../resources/app-icon/hidemail-tray.png");
     icon: root.image;
-    title: root.named ? @tr("Flectar Mail") : "";
-    tooltip: root.unread == 0 ? @tr("Flectar Mail")
-        : root.conversations ? @tr("Flectar Mail") + "\n" + @tr("{n} unread conversation" | "{n} unread conversations" % root.unread)
-        : @tr("Flectar Mail") + "\n" + @tr("{n} unread message" | "{n} unread messages" % root.unread);
+    title: root.named ? @tr("HideMail") : "";
+    tooltip: root.unread == 0 ? @tr("HideMail")
+        : root.conversations ? @tr("HideMail") + "\n" + @tr("{n} unread conversation" | "{n} unread conversations" % root.unread)
+        : @tr("HideMail") + "\n" + @tr("{n} unread message" | "{n} unread messages" % root.unread);
 
     callback show_window();
     // A click on the icon: hides the window the user is looking at, or
@@ -44,7 +44,7 @@ export component FlectarTray inherits SystemTrayIcon {
 
     Menu {
         MenuItem {
-            title: @tr("Show Flectar Mail");
+            title: @tr("Show HideMail");
             activated => { root.show_window(); }
         }
         MenuItem {

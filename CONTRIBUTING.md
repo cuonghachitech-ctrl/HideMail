@@ -1,15 +1,15 @@
-# Contributing to Flectar Mail
+# Contributing to HideMail
 
-Thank you for helping improve Flectar Mail. Keep changes focused, reviewable,
+Thank you for helping improve HideMail. Keep changes focused, reviewable,
 and safe for a mail client that handles private user data.
 
-## Flectar Mail Sync, free for contributors
+## HideMail Sync, free for contributors
 
 Anyone with a non-trivial contribution in the past 12 months gets a year of
-Flectar Mail Sync for free: a merged pull request, a meaningful translation
+HideMail Sync for free: a merged pull request, a meaningful translation
 on Weblate, or a valid security report. The maintainers decide what counts
-as non-trivial. Email [hello@flectar.com](mailto:hello@flectar.com) with a
-link to your contribution, and you'll get a code to enter in Flectar Mail
+as non-trivial. Email [hello@example.com](mailto:hello@example.com) with a
+link to your contribution, and you'll get a code to enter in HideMail
 under Settings → Sync → Redeem a code. The year covers all your devices and
 starts after any trial or paid time you have left. Contribute again for
 another year.
@@ -24,12 +24,12 @@ another year.
 
 ## Translations
 
-Translate the application through [Weblate](https://translate.flectar.com/).
+Translate the application through [Weblate](https://github.com/cuonghachitech-ctrl/HideMail).
 Weblate owns the catalogs in `lang/*/LC_MESSAGES/` and sends them back as pull
 requests, so other pull requests must not edit them. When a change adds, edits
 or moves translatable strings in `.slint` files, run
 `scripts/update-translation-template.sh` (it needs `slint-tr-extractor` 1.19.0)
-and commit only `lang/flectar-mail.pot`. Weblate merges the template into every
+and commit only `lang/hidemail.pot`. Weblate merges the template into every
 language after the change reaches `main`. Releases require complete Spanish and
 Russian translations, which `scripts/check-translation-completeness.sh es ru`
 checks.
@@ -108,6 +108,6 @@ Icon sources, generation and sizing are documented in
 
 ## Licensing of accepted contributions
 
-Accepted contributions are published as part of Flectar Mail under
+Accepted contributions are published as part of HideMail under
 `AGPL-3.0-only`, unless a file is explicitly identified as third-party material
 under another compatible license.

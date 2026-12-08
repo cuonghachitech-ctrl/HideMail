@@ -156,7 +156,7 @@ export global ServiceIconPalette {
 export global AppTheme {
     // Color scheme and palette are separate preferences. This lets every
     // preset follow the OS while a custom palette keeps independent light and
-    // dark values. The default branch below is the original Flectar palette.
+    // dark values. The default branch below is the original HideMail palette.
     in-out property <string> preset: "default";
     in-out property <color> custom-light-primary: #0969da;
     in-out property <color> custom-light-page-bg: #f2f2f0;
@@ -236,7 +236,7 @@ export global AppTheme {
     out property <color> control-bg: root.fill-subtle;
     // The hover of rows and ghost buttons, and the track of tabs.
     out property <color> muted-control-bg: root.fill-hover;
-    // Product actions deliberately keep the established Flectar blue in both
+    // Product actions deliberately keep the established HideMail blue in both
     // themes. The lighter dark-theme accent remains available for selection,
     // focus, and small icons where extra contrast is useful.
     out property <color> primary: preset == "default" ? #0969da : themed-primary;

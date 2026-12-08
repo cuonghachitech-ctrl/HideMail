@@ -1,4 +1,4 @@
-//! Flectar Mail Sync's settings page and dialogs (issue #39).
+//! HideMail Sync's settings page and dialogs (issue #39).
 //!
 //! The core runs sync. This controller starts what the user asks for, shows
 //! where sync stands from the core's events, and draws pairing QR codes.
@@ -14,12 +14,12 @@ use crate::documents::{DocumentDialog, DocumentFuture, DocumentProvider};
 use crate::qr_scanner::is_pairing_code;
 use crate::retained_model::RetainedModel;
 use chrono::{Datelike, Timelike};
-use flectar_mail_core::Core;
-use flectar_mail_core::device_sync::{
+use hidemail_core::Core;
+use hidemail_core::device_sync::{
     DeviceSyncState, DeviceSyncStatus, PairingCode, PairingEvent, SyncBilling, SyncBillingStatus,
     SyncCodeOutcome, SyncPlan,
 };
-use flectar_mail_core::error::CoreError;
+use hidemail_core::error::CoreError;
 use slint::SharedString;
 use startup::DeviceSyncUpdates;
 use std::{io::Write, path::Path};
@@ -53,7 +53,7 @@ pub(super) struct SyncController {
     /// Steps that arrived before the request starting the pairing returned
     /// its number, oldest first.
     early: RefCell<Vec<(u64, PairingEvent)>>,
-    /// Flectar's server was asked what it charges, while sync was off.
+    /// HideMail's server was asked what it charges, while sync was off.
     offer_loaded: Cell<bool>,
     /// Sync was on at the last status.
     was_on: Cell<bool>,
@@ -317,7 +317,7 @@ impl Actions {
     /// `done` with its result on the UI thread.
     fn run<T: Send + 'static>(
         &self,
-        request: impl Future<Output = flectar_mail_core::error::Result<T>> + Send + 'static,
+        request: impl Future<Output = hidemail_core::error::Result<T>> + Send + 'static,
         done: impl FnOnce(&SyncUi, &SyncController, Result<T, CoreError>) + 'static,
     ) {
         let Some(app) = self.app.upgrade() else {
@@ -717,7 +717,7 @@ impl Actions {
         );
     }
 
-    /// The page opened. With sync off, show what Flectar's server charges,
+    /// The page opened. With sync off, show what HideMail's server charges,
     /// once; with sync on, ask what the group pays, which a payment in the
     /// browser may have changed.
     fn opened(&self) {
@@ -754,7 +754,7 @@ impl Actions {
                 match result {
                     Ok(Ok(offer)) => {
                         let ui = app.global::<SyncUi>();
-                        let offer = offer.unwrap_or(flectar_mail_core::device_sync::SyncOffer {
+                        let offer = offer.unwrap_or(hidemail_core::device_sync::SyncOffer {
                             trial_days: 0,
                             plans: Vec::new(),
                         });
@@ -1097,7 +1097,7 @@ fn spaced_code(code: &str) -> String {
 }
 
 /// The sync server address typed on the page as the client takes it, or
-/// `None` for Flectar's. Without a scheme it is HTTPS; plain HTTP is only
+/// `None` for HideMail's. Without a scheme it is HTTPS; plain HTTP is only
 /// for a server on this device, as a session token must not cross a network
 /// in the clear.
 fn server_address(typed: &str) -> Result<Option<String>, ()> {
@@ -1322,8 +1322,8 @@ mod tests {
             Ok(Some("https://sync.example.com".into()))
         );
         assert_eq!(
-            server_address("https://Sync.Example.com/flectar/"),
-            Ok(Some("https://sync.example.com/flectar".into()))
+            server_address("https://Sync.Example.com/hidemail/"),
+            Ok(Some("https://sync.example.com/hidemail".into()))
         );
         assert_eq!(
             server_address("http://localhost:8080"),
@@ -1399,7 +1399,7 @@ mod tests {
     #[test]
     fn qr_codes_keep_a_quiet_zone() {
         let image = qr_image(
-            "flectar-mail-sync:pair?v=1&server=https%3A%2F%2Fmail-sync.flectar.com&slot=AAAAAAAAAAAAAAAAAAAAAA&secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "hidemail-sync:pair?v=1&server=https%3A%2F%2Fmail-sync.github.com/cuonghachitech-ctrl/HideMail&slot=AAAAAAAAAAAAAAAAAAAAAA&secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         )
         .unwrap();
         let size = image.size();

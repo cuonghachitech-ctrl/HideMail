@@ -191,7 +191,7 @@ pub(super) fn message_details(email: &MailMessage) -> MessageDetails {
             None => address.into(),
         }
     };
-    let lines = |people: &[flectar_mail_core::models::Address]| {
+    let lines = |people: &[hidemail_core::models::Address]| {
         ModelRc::new(VecModel::from(
             people
                 .iter()

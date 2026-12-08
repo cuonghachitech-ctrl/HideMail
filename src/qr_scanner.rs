@@ -1,5 +1,5 @@
 //! Scanning a QR code with the device's camera, to pair it with another
-//! device in Flectar Mail Sync.
+//! device in HideMail Sync.
 //!
 //! Each phone scans with what its platform has: Google's code scanner on
 //! Android and Scan Kit on HarmonyOS, which need no camera permission of the
@@ -43,10 +43,10 @@ pub trait QrScannerHost: Send + Sync + 'static {
     fn scan(&self, texts: ScanTexts) -> ScanFuture;
 }
 
-/// Whether `text` is a Flectar Mail Sync pairing code, which both ways of
+/// Whether `text` is a HideMail Sync pairing code, which both ways of
 /// pairing share. Any other code never reaches the sync server.
 pub(crate) fn is_pairing_code(text: &str) -> bool {
-    text.starts_with("flectar-mail-sync:pair?")
+    text.starts_with("hidemail-sync:pair?")
 }
 
 #[cfg(test)]
@@ -56,13 +56,13 @@ mod tests {
     #[test]
     fn only_pairing_codes_count() {
         assert!(is_pairing_code(
-            "flectar-mail-sync:pair?v=1&server=https%3A%2F%2Fmail-sync.flectar.com&slot=AAAA&secret=BBBB"
+            "hidemail-sync:pair?v=1&server=https%3A%2F%2Fmail-sync.github.com/cuonghachitech-ctrl/HideMail&slot=AAAA&secret=BBBB"
         ));
         assert!(!is_pairing_code(
-            "https://example.com/?flectar-mail-sync:pair?"
+            "https://example.com/?hidemail-sync:pair?"
         ));
-        assert!(!is_pairing_code("FLECTAR-MAIL-SYNC:pair?v=1"));
-        assert!(!is_pairing_code("flectar-mail-sync:recover?v=1"));
+        assert!(!is_pairing_code("HIDEMAIL-MAIL-SYNC:pair?v=1"));
+        assert!(!is_pairing_code("hidemail-sync:recover?v=1"));
         assert!(!is_pairing_code(""));
     }
 }

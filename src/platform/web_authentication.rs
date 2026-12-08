@@ -12,7 +12,7 @@
 //! platform.
 
 use async_trait::async_trait;
-use flectar_mail_core::{
+use hidemail_core::{
     error::{CoreError, Result},
     models::Provider,
     oauth::{
@@ -32,7 +32,7 @@ use std::{
 use tokio::sync::oneshot;
 
 /// Microsoft's redirect for the app's iOS platform registration.
-pub(crate) const MICROSOFT_REDIRECT: &str = "msauth.com.flectar.mail://auth";
+pub(crate) const MICROSOFT_REDIRECT: &str = "msauth.com.hachitech.hidemail://auth";
 
 /// Shows and closes the host's sign-in sessions.
 pub(crate) trait SessionPresenter: Send + Sync + 'static {
@@ -96,8 +96,8 @@ fn redirect_uri(provider: Provider) -> Result<String> {
         Provider::Microsoft => Ok(MICROSOFT_REDIRECT.to_owned()),
         Provider::Gmail => {
             let (client_id, _) =
-                flectar_mail_core::oauth::providers::resolve_credentials(provider)?;
-            flectar_mail_core::oauth::providers::google_reversed_client_id_redirect(&client_id)
+                hidemail_core::oauth::providers::resolve_credentials(provider)?;
+            hidemail_core::oauth::providers::google_reversed_client_id_redirect(&client_id)
         }
         Provider::Generic => Err(CoreError::Auth("provider does not use oauth".into())),
     }
@@ -320,7 +320,7 @@ mod tests {
         let session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
         broker.authorize(&address(MICROSOFT_REDIRECT)).unwrap();
         let (id, _, scheme) = sheets.started.lock().unwrap()[0].clone();
-        assert_eq!(scheme, "msauth.com.flectar.mail");
+        assert_eq!(scheme, "msauth.com.hachitech.hidemail");
         broker.finished(
             id,
             Outcome::Redirected(format!("{MICROSOFT_REDIRECT}?code=c0de&state=s")),
@@ -337,7 +337,7 @@ mod tests {
     #[test]
     fn cancelled_failed_and_forged_sessions_end_the_sign_in() {
         let wrong_state = format!("{MICROSOFT_REDIRECT}?code=c0de&state=other");
-        let wrong_address = "msauth.com.flectar.mail://elsewhere?code=c0de&state=s".to_owned();
+        let wrong_address = "msauth.com.hachitech.hidemail://elsewhere?code=c0de&state=s".to_owned();
         for (outcome, error) in [
             (Outcome::Cancelled, "cancelled"),
             (Outcome::Failed("no network".into()), "no network"),
@@ -403,7 +403,7 @@ mod tests {
         assert!(broker.authorize(&address(MICROSOFT_REDIRECT)).is_err());
         let _session = broker.begin_with(MICROSOFT_REDIRECT.into(), "s").unwrap();
         for url in [
-            address("msauth.com.flectar.mail://other"),
+            address("msauth.com.hachitech.hidemail://other"),
             "https://login.example.com/authorize?client_id=c&state=s".to_owned(),
             "not a url".to_owned(),
         ] {

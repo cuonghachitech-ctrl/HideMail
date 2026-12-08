@@ -1,7 +1,7 @@
 //! Compose view-model projection and recipient/file helpers.
 
 use super::*;
-use flectar_mail_core::sender_identities::{is_own_address, reply_sender};
+use hidemail_core::sender_identities::{is_own_address, reply_sender};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ComposeIntent {
@@ -196,14 +196,14 @@ pub(super) fn prepare_message_compose(
     })
 }
 
-pub(super) fn compose_addresses(addresses: &[flectar_mail_core::models::Address]) -> String {
+pub(super) fn compose_addresses(addresses: &[hidemail_core::models::Address]) -> String {
     join_addresses(addresses)
 }
 
 fn deduplicated_addresses<'a>(
-    addresses: impl IntoIterator<Item = &'a flectar_mail_core::models::Address>,
+    addresses: impl IntoIterator<Item = &'a hidemail_core::models::Address>,
     is_own: impl Fn(&str) -> bool,
-) -> Vec<&'a flectar_mail_core::models::Address> {
+) -> Vec<&'a hidemail_core::models::Address> {
     let mut seen = HashSet::new();
     addresses
         .into_iter()
@@ -220,7 +220,7 @@ fn deduplicated_addresses<'a>(
 }
 
 fn join_addresses<'a>(
-    addresses: impl IntoIterator<Item = &'a flectar_mail_core::models::Address>,
+    addresses: impl IntoIterator<Item = &'a hidemail_core::models::Address>,
 ) -> String {
     let mut output = String::new();
     append_addresses(&mut output, addresses);
@@ -229,7 +229,7 @@ fn join_addresses<'a>(
 
 fn append_addresses<'a>(
     output: &mut String,
-    addresses: impl IntoIterator<Item = &'a flectar_mail_core::models::Address>,
+    addresses: impl IntoIterator<Item = &'a hidemail_core::models::Address>,
 ) {
     for (index, address) in addresses.into_iter().enumerate() {
         if index > 0 {
@@ -239,13 +239,13 @@ fn append_addresses<'a>(
     }
 }
 
-pub(super) fn format_address(address: &flectar_mail_core::models::Address) -> String {
+pub(super) fn format_address(address: &hidemail_core::models::Address) -> String {
     let mut output = String::new();
     append_address(&mut output, address);
     output
 }
 
-fn append_address(output: &mut String, address: &flectar_mail_core::models::Address) {
+fn append_address(output: &mut String, address: &hidemail_core::models::Address) {
     match address
         .name
         .as_deref()
@@ -547,7 +547,7 @@ fn color_choice(color: Option<Option<rich_compose::Rgb>>) -> slint::SharedString
 
 pub(super) fn apply_compose_contacts(
     ui: &ComposerUi<'_>,
-    contacts: &[flectar_mail_core::models::Address],
+    contacts: &[hidemail_core::models::Address],
 ) {
     let rows = contacts
         .iter()
@@ -563,7 +563,7 @@ pub(super) fn apply_compose_contacts(
 
 pub(super) fn apply_email_templates(
     ui: &ComposerUi<'_>,
-    templates: &[flectar_mail_core::models::Snippet],
+    templates: &[hidemail_core::models::Snippet],
 ) {
     let rows = templates
         .iter()
@@ -580,7 +580,7 @@ pub(super) fn apply_email_templates(
     ui.set_templates(ModelRc::new(VecModel::from(rows)));
 }
 
-pub(super) fn contact_initials(contact: &flectar_mail_core::models::Address) -> String {
+pub(super) fn contact_initials(contact: &hidemail_core::models::Address) -> String {
     let source = contact
         .name
         .as_deref()
@@ -604,7 +604,7 @@ pub(super) fn compose_recipient_query(recipients: &str) -> String {
 
 pub(super) fn complete_compose_recipient(
     recipients: &str,
-    contact: &flectar_mail_core::models::Address,
+    contact: &hidemail_core::models::Address,
 ) -> String {
     if recipients
         .to_lowercase()
@@ -643,7 +643,7 @@ pub(super) fn complete_compose_recipient(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flectar_mail_core::models::{
+    use hidemail_core::models::{
         Address, SenderDeliveryStatus, SenderIdentity, SenderIdentitySource,
     };
 

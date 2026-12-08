@@ -124,7 +124,7 @@ pub(super) fn register_renderer_input_callbacks(
             }
             return;
         }
-        if flectar_mail_core::mailto::is_mailto(&url) {
+        if hidemail_core::mailto::is_mailto(&url) {
             match host.key() {
                 ReaderKey::Main => crate::mailto_links::open(host.app(), "message", [url.as_str()]),
                 #[cfg(desktop)]

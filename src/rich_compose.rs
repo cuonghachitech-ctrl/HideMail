@@ -18,7 +18,7 @@ pub(crate) const CODE: u8 = 1 << 4;
 /// What starts each line of a quote block in the document's text.
 pub(crate) const QUOTE_MARKER: &str = "│ ";
 /// Marks HTML the composer copied, which pastes back as it was.
-const COPIED_MARK: &str = "<!--flectar-mail-composer-->";
+const COPIED_MARK: &str = "<!--hidemail-composer-->";
 
 /// HTML the composer copied, without the mark that says so, for a translation
 /// service, which keeps no comments (#240).
@@ -207,7 +207,7 @@ impl LayoutBlock {
     /// clipboard, a signature, a draft, or a translation service.
     pub(crate) fn new(html: &str) -> Option<Self> {
         static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-        let html = flectar_mail_core::signatures::sanitize_html(html);
+        let html = hidemail_core::signatures::sanitize_html(html);
         crate::compose_paste::styled_text(&html, &CharacterStyle::default())?;
         Some(Self {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
@@ -313,7 +313,7 @@ fn with_plain_text_quotes_at(text: &str, offset: usize) -> (String, usize) {
         let start = plain.len();
         match line.strip_prefix(QUOTE_MARKER) {
             Some(rest) => {
-                let (depth, content) = flectar_mail_core::mime::flowed::quote_marks(rest);
+                let (depth, content) = hidemail_core::mime::flowed::quote_marks(rest);
                 plain.extend(std::iter::repeat_n('>', depth + 1));
                 if !content.is_empty() {
                     plain.push(' ');
@@ -2846,7 +2846,7 @@ fn append_image_html(output: &mut String, image: &InlineImage) {
 /// draft reopens with it as a block again.
 fn append_layout_html(output: &mut String, block: &LayoutBlock) {
     output.push_str("<div class=\"");
-    output.push_str(flectar_mail_core::signatures::LAYOUT_CLASS);
+    output.push_str(hidemail_core::signatures::LAYOUT_CLASS);
     output.push_str("\">");
     output.push_str(&block.html);
     output.push_str("</div>");
@@ -3105,7 +3105,7 @@ impl TokenSink for HtmlTokenSink {
                             && attribute
                                 .value
                                 .split_ascii_whitespace()
-                                .any(|class| class == flectar_mail_core::signatures::LAYOUT_CLASS)
+                                .any(|class| class == hidemail_core::signatures::LAYOUT_CLASS)
                     }) =>
             {
                 *self.layout.borrow_mut() = Some((1, String::new()));
@@ -5670,7 +5670,7 @@ mod tests {
         assert_eq!(plain, "huge words");
         assert_eq!(
             html,
-            "<!--flectar-mail-composer--><div><span style=\"color:#cc0000;font-size:xx-large\">huge words</span></div>"
+            "<!--hidemail-composer--><div><span style=\"color:#cc0000;font-size:xx-large\">huge words</span></div>"
         );
         document.update_selection(3, 3);
         assert!(document.selection_html().is_none());
@@ -6286,7 +6286,7 @@ mod tests {
         // It goes out as it is, and opens to write again as the same block.
         let html = signature.body_html().unwrap();
         assert!(
-            html.starts_with("<div><div class=\"flectar-layout\"><table"),
+            html.starts_with("<div><div class=\"hidemail-layout\"><table"),
             "{html}"
         );
         let mut reopened = RichComposeDocument::default();
@@ -6294,7 +6294,7 @@ mod tests {
         assert_eq!(reopened.text(), "\u{fffc}");
         assert_eq!(reopened.layouts().next().unwrap().html, block.html);
         // Saving it cleans it the same way again.
-        let saved = flectar_mail_core::signatures::sanitize_html(&html);
+        let saved = hidemail_core::signatures::sanitize_html(&html);
         assert_eq!(saved, html);
 
         // A message takes the same copy as text in its own formatting.
@@ -6464,8 +6464,8 @@ mod tests {
         );
         // A server's sanitized copy keeps the class among other attributes.
         let served = draft_html.replace(
-            "<div class=\"flectar-layout\">",
-            "<div data-x=\"1\" class=\"flectar-layout x\">",
+            "<div class=\"hidemail-layout\">",
+            "<div data-x=\"1\" class=\"hidemail-layout x\">",
         );
         let mut reopened = RichComposeDocument::default();
         assert!(reopened.load_html(&served, &draft_text).is_some());
@@ -6580,7 +6580,7 @@ mod tests {
         let mut written = RichComposeDocument::default();
         written.load("Zoë Ortiz\n", 0, 0);
         written.format("family:serif", "Zoë Ortiz\n", 0, "Zoë Ortiz".len() as i32);
-        let saved = flectar_mail_core::signatures::sanitize_html(&written.body_html().unwrap());
+        let saved = hidemail_core::signatures::sanitize_html(&written.body_html().unwrap());
         assert!(saved.contains("Times New Roman , Times , serif"), "{saved}");
         assert!(import_body_html(&saved).is_some(), "{saved}");
         let mut reopened = RichComposeDocument::default();

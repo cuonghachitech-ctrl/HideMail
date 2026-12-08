@@ -9,7 +9,7 @@ use super::{
     Act, NotificationHost, Response, Window, Words, parse_payload, reminders, words::Speech,
 };
 use crate::date_format::{DateFormats, HourCycle};
-use flectar_mail_core::{
+use hidemail_core::{
     Core, EventReminder, accounts::credentials::CredentialStoreHandle, config::Paths,
     models::MailGrouping, oauth::redirect::OAuthRedirectBrokerHandle,
 };

@@ -6,14 +6,14 @@
 //! from accumulating one closure per setting.
 
 use super::*;
-use flectar_mail_core::models::CustomTheme;
+use hidemail_core::models::CustomTheme;
 
 /// Account colors, short names, profiles and mail-list markers.
 pub(super) fn apply_account_presentation_settings(
     app: &AppWindow,
     state: &Rc<RefCell<InboxState>>,
     runtime: &tokio::runtime::Handle,
-    settings: &flectar_mail_core::models::Settings,
+    settings: &hidemail_core::models::Settings,
 ) {
     state.borrow_mut().account_presentation = AccountPresentationSettings::from_settings(settings);
     refresh_connected_accounts(app, state);
@@ -295,7 +295,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let Some(choice) = flectar_mail_core::models::MarkRead::parse(&choice) else {
+        let Some(choice) = hidemail_core::models::MarkRead::parse(&choice) else {
             return;
         };
         state_for_mark_read.borrow_mut().mark_read = choice;
@@ -323,7 +323,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let Some(view) = flectar_mail_core::models::MessageView::parse(&choice) else {
+        let Some(view) = hidemail_core::models::MessageView::parse(&choice) else {
             return;
         };
         crate::plain_text_view::apply_settings(view, app.get_plain_text_fixed_width());
@@ -349,7 +349,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let view = flectar_mail_core::models::MessageView::parse(&app.get_message_view())
+        let view = hidemail_core::models::MessageView::parse(&app.get_message_view())
             .unwrap_or_default();
         crate::plain_text_view::apply_settings(view, fixed_width);
         let Some(core) = state_for_fixed_width.borrow().core.clone() else {
@@ -551,7 +551,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        if flectar_mail_core::models::MessageAppearance::parse(&preference).is_none() {
+        if hidemail_core::models::MessageAppearance::parse(&preference).is_none() {
             return;
         }
         let colors = app.global::<MessageColors>();
@@ -583,7 +583,7 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if flectar_mail_core::models::ReduceMotion::parse(&preference).is_none() {
+            if hidemail_core::models::ReduceMotion::parse(&preference).is_none() {
                 return;
             }
             let motion = app.global::<crate::MotionSettings>();
@@ -613,10 +613,10 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let Some(size) = flectar_mail_core::models::InterfaceTextSize::parse(&choice) else {
+            let Some(size) = hidemail_core::models::InterfaceTextSize::parse(&choice) else {
                 return;
             };
-            let previous = flectar_mail_core::models::InterfaceTextSize::parse(
+            let previous = hidemail_core::models::InterfaceTextSize::parse(
                 &app.global::<crate::InterfaceText>().get_size(),
             )
             .unwrap_or_default();
@@ -647,10 +647,10 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let Some(corners) = flectar_mail_core::models::Corners::parse(&choice) else {
+            let Some(corners) = hidemail_core::models::Corners::parse(&choice) else {
                 return;
             };
-            let previous = flectar_mail_core::models::Corners::parse(
+            let previous = hidemail_core::models::Corners::parse(
                 &app.global::<crate::LayoutMetrics>().get_corners(),
             )
             .unwrap_or_default();
@@ -679,7 +679,7 @@ pub(super) fn register_settings_preference_callbacks(
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            if flectar_mail_core::models::ReadReceiptPolicy::parse(&choice).is_none() {
+            if hidemail_core::models::ReadReceiptPolicy::parse(&choice).is_none() {
                 return;
             }
             let receipts = app.global::<crate::ReadReceipts>();
@@ -708,7 +708,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        if flectar_mail_core::models::AddInvitations::parse(&choice).is_none() {
+        if hidemail_core::models::AddInvitations::parse(&choice).is_none() {
             return;
         }
         let invitations = app.global::<InvitationSettings>();
@@ -808,7 +808,7 @@ pub(super) fn register_settings_preference_callbacks(
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let Some(format) = flectar_mail_core::models::TimeFormat::parse(&value) else {
+        let Some(format) = hidemail_core::models::TimeFormat::parse(&value) else {
             return;
         };
         date_format::reload(&app);
@@ -900,9 +900,9 @@ pub(super) fn register_settings_preference_callbacks(
             return;
         };
         let density = if app.get_mail_compact_rows() {
-            flectar_mail_core::models::ListDensity::Compact
+            hidemail_core::models::ListDensity::Compact
         } else {
-            flectar_mail_core::models::ListDensity::Comfortable
+            hidemail_core::models::ListDensity::Comfortable
         };
         let preview_lines = u8::try_from(app.get_mail_preview_lines().clamp(0, 3)).unwrap_or(1);
         let Some(core) = state_for_rows.borrow().core.clone() else {
@@ -1332,7 +1332,7 @@ pub(super) fn register_settings_preference_callbacks(
             return;
         };
         let width =
-            flectar_mail_core::models::normalized_workspace_list_pane_width(width.round() as i64);
+            hidemail_core::models::normalized_workspace_list_pane_width(width.round() as i64);
         app.set_workspace_list_pane_width(width as f32);
         let Some(core) = state_for_list_pane_width.borrow().core.clone() else {
             return;
@@ -1360,7 +1360,7 @@ const SNOOZE_MINUTES: [i64; 5] = [5, 10, 15, 30, 60];
 /// Show this device's reminder settings.
 pub(crate) fn apply_event_reminders(
     app: &AppWindow,
-    settings: &flectar_mail_core::models::Settings,
+    settings: &hidemail_core::models::Settings,
 ) {
     let reminders = app.global::<EventReminders>();
     reminders.set_enabled(settings.event_reminders);
@@ -1368,7 +1368,7 @@ pub(crate) fn apply_event_reminders(
         &settings.default_reminders,
     ))));
     reminders.set_most_defaults(
-        i32::try_from(flectar_mail_core::MAX_DEFAULT_REMINDERS).unwrap_or(i32::MAX),
+        i32::try_from(hidemail_core::MAX_DEFAULT_REMINDERS).unwrap_or(i32::MAX),
     );
     let snooze = SNOOZE_MINUTES
         .iter()
@@ -1393,7 +1393,7 @@ fn lead_choices(minutes: &[i64]) -> Vec<i32> {
             choices.push(choice);
         }
     }
-    choices.truncate(flectar_mail_core::MAX_DEFAULT_REMINDERS);
+    choices.truncate(hidemail_core::MAX_DEFAULT_REMINDERS);
     choices
 }
 
@@ -1463,7 +1463,7 @@ fn register_event_reminder_callbacks(
     let (app_weak, save_added) = (app.as_weak(), Rc::clone(&save));
     reminders.on_add_default(move || {
         let mut choices = kept(&app_weak);
-        if choices.len() >= flectar_mail_core::MAX_DEFAULT_REMINDERS {
+        if choices.len() >= hidemail_core::MAX_DEFAULT_REMINDERS {
             return;
         }
         if let Some(choice) = next_lead_choice(&choices) {

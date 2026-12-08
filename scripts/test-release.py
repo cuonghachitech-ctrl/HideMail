@@ -87,11 +87,11 @@ def fake_keytool_environment(root, github_env):
         "    sys.exit(0)\n"
         "assert sys.argv[1] in ('-exportcert', '-certreq')\n"
         "assert sys.argv[2] == '-keystore'\n"
-        "assert sys.argv[4:8] == ['-alias', 'release-key', '-storepass:env', 'FLECTAR_ANDROID_KEYSTORE_PASSWORD']\n"
-        "if os.environ['FLECTAR_ANDROID_KEYSTORE_PASSWORD'] != 'fixture store password': sys.exit(1)\n"
+        "assert sys.argv[4:8] == ['-alias', 'release-key', '-storepass:env', 'HIDEMAIL_ANDROID_KEYSTORE_PASSWORD']\n"
+        "if os.environ['HIDEMAIL_ANDROID_KEYSTORE_PASSWORD'] != 'fixture store password': sys.exit(1)\n"
         "if sys.argv[1] == '-certreq':\n"
-        "    assert sys.argv[8:] == ['-keypass:env', 'FLECTAR_ANDROID_KEY_PASSWORD']\n"
-        "    sys.exit(0 if os.environ['FLECTAR_ANDROID_KEY_PASSWORD'] == 'fixture key password' else 1)\n"
+        "    assert sys.argv[8:] == ['-keypass:env', 'HIDEMAIL_ANDROID_KEY_PASSWORD']\n"
+        "    sys.exit(0 if os.environ['HIDEMAIL_ANDROID_KEY_PASSWORD'] == 'fixture key password' else 1)\n"
         "data = pathlib.Path(sys.argv[3]).read_bytes()\n"
         "if data == b'unreadable keystore': sys.exit(1)\n"
         "sys.stdout.buffer.write(data)\n"
@@ -100,9 +100,9 @@ def fake_keytool_environment(root, github_env):
     return {
         **os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
         "RUNNER_TEMP": str(root), "GITHUB_ENV": str(github_env),
-        "FLECTAR_ANDROID_KEY_ALIAS": "release-key",
-        "FLECTAR_ANDROID_KEYSTORE_PASSWORD": "fixture store password",
-        "FLECTAR_ANDROID_KEY_PASSWORD": "fixture key password",
+        "HIDEMAIL_ANDROID_KEY_ALIAS": "release-key",
+        "HIDEMAIL_ANDROID_KEYSTORE_PASSWORD": "fixture store password",
+        "HIDEMAIL_ANDROID_KEY_PASSWORD": "fixture key password",
     }
 
 
@@ -113,8 +113,8 @@ class ReleaseTests(unittest.TestCase):
                 environment = {
                     **os.environ,
                     "CI": "", "GITHUB_ACTIONS": "", ci_variable: "true",
-                    "FLECTAR_ANDROID_KEYSTORE": "",
-                    "FLECTAR_ANDROID_VERSION_NAME": "0.1.0-alpha.8",
+                    "HIDEMAIL_ANDROID_KEYSTORE": "",
+                    "HIDEMAIL_ANDROID_VERSION_NAME": "0.1.0-alpha.8",
                     "XDG_DATA_HOME": directory,
                 }
                 result = subprocess.run(
@@ -122,7 +122,7 @@ class ReleaseTests(unittest.TestCase):
                     env=environment, capture_output=True, text=True,
                 )
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("requires FLECTAR_ANDROID_KEYSTORE", result.stderr)
+                self.assertIn("requires HIDEMAIL_ANDROID_KEYSTORE", result.stderr)
                 self.assertEqual(list(Path(directory).rglob("*")), [])
 
     def test_android_persistent_key_restore_and_pin(self):
@@ -141,7 +141,7 @@ class ReleaseTests(unittest.TestCase):
             output = root / "github-env"
             environment = fake_keytool_environment(root, output)
             for encoded, success, message in (
-                ("", False, "FLECTAR_ANDROID_KEYSTORE_BASE64 is required"),
+                ("", False, "HIDEMAIL_ANDROID_KEYSTORE_BASE64 is required"),
                 ("not base64!", False, ""),
                 (base64.b64encode(b"unreadable keystore").decode(), False, ""),
                 (base64.b64encode(b"replacement public certificate").decode(), False, "differs from the pinned"),
@@ -151,7 +151,7 @@ class ReleaseTests(unittest.TestCase):
                     output.unlink(missing_ok=True)
                     result = subprocess.run(
                         ["bash", str(root / "scripts/restore-android-keystore.sh")], cwd=root,
-                        env={**environment, "FLECTAR_ANDROID_KEYSTORE_BASE64": encoded},
+                        env={**environment, "HIDEMAIL_ANDROID_KEYSTORE_BASE64": encoded},
                         capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode == 0, success, result.stderr)
@@ -161,34 +161,34 @@ class ReleaseTests(unittest.TestCase):
                         self.assertEqual(keystore.stat().st_mode & 0o777, 0o600)
                     else:
                         self.assertFalse(output.exists())
-                        self.assertFalse(list(root.glob("flectar-app-signing.*.keystore")))
+                        self.assertFalse(list(root.glob("hidemail-app-signing.*.keystore")))
             output.unlink()
             result = subprocess.run(
                 ["bash", str(root / "scripts/restore-android-keystore.sh")],
-                env={**environment, "FLECTAR_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
-                     "FLECTAR_ANDROID_KEY_PASSWORD": "wrong password"},
+                env={**environment, "HIDEMAIL_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
+                     "HIDEMAIL_ANDROID_KEY_PASSWORD": "wrong password"},
                 capture_output=True, text=True,
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(output.exists())
-            self.assertEqual(list(root.glob("flectar-app-signing.*.keystore")), [keystore])
-            for missing in ("FLECTAR_ANDROID_KEYSTORE_PASSWORD", "FLECTAR_ANDROID_KEY_ALIAS", "FLECTAR_ANDROID_KEY_PASSWORD"):
+            self.assertEqual(list(root.glob("hidemail-app-signing.*.keystore")), [keystore])
+            for missing in ("HIDEMAIL_ANDROID_KEYSTORE_PASSWORD", "HIDEMAIL_ANDROID_KEY_ALIAS", "HIDEMAIL_ANDROID_KEY_PASSWORD"):
                 with self.subTest(missing=missing):
                     result = subprocess.run(
                         ["bash", str(root / "scripts/restore-android-keystore.sh")],
-                        env={**environment, "FLECTAR_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
+                        env={**environment, "HIDEMAIL_ANDROID_KEYSTORE_BASE64": base64.b64encode(certificate).decode(),
                              missing: ""},
                         capture_output=True, text=True,
                     )
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(f"requires {missing}", result.stderr)
                     self.assertFalse(output.exists())
-                    self.assertEqual(list(root.glob("flectar-app-signing.*.keystore")), [keystore])
+                    self.assertEqual(list(root.glob("hidemail-app-signing.*.keystore")), [keystore])
             for value in ("", "not-a-digest"):
                 pin.write_text(value)
                 result = subprocess.run(
                     ["bash", str(root / "scripts/verify-android-keystore.sh")],
-                    env={**environment, "FLECTAR_ANDROID_KEYSTORE": str(keystore)},
+                    env={**environment, "HIDEMAIL_ANDROID_KEYSTORE": str(keystore)},
                     capture_output=True, text=True,
                 )
                 self.assertNotEqual(result.returncode, 0)
@@ -210,7 +210,7 @@ class ReleaseTests(unittest.TestCase):
             for name in ("verify-android-keystore.sh", "restore-android-keystore.sh"):
                 shutil.copyfile(SCRIPTS / name, root / "scripts" / name)
             output = root / "github-env"
-            environment = {**fake_keytool_environment(root, output), "FLECTAR_ANDROID_SIGNING_KEY": "upload"}
+            environment = {**fake_keytool_environment(root, output), "HIDEMAIL_ANDROID_SIGNING_KEY": "upload"}
             for key, encoded, success, message in (
                 ("upload", "", False, "required in the google-play environment"),
                 ("upload", base64.b64encode(app_certificate).decode(), False,
@@ -223,19 +223,19 @@ class ReleaseTests(unittest.TestCase):
                     output.unlink(missing_ok=True)
                     result = subprocess.run(
                         ["bash", str(root / "scripts/restore-android-keystore.sh")], cwd=root,
-                        env={**environment, "FLECTAR_ANDROID_SIGNING_KEY": key,
-                             "FLECTAR_ANDROID_KEYSTORE_BASE64": encoded},
+                        env={**environment, "HIDEMAIL_ANDROID_SIGNING_KEY": key,
+                             "HIDEMAIL_ANDROID_KEYSTORE_BASE64": encoded},
                         capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode == 0, success, result.stderr)
                     self.assertIn(message, result.stdout + result.stderr)
                     if success:
                         keystore = Path(output.read_text().strip().split("=", 1)[1])
-                        self.assertTrue(keystore.name.startswith("flectar-play-upload."))
+                        self.assertTrue(keystore.name.startswith("hidemail-play-upload."))
                         self.assertEqual(keystore.stat().st_mode & 0o777, 0o600)
                     else:
                         self.assertFalse(output.exists())
-                        self.assertFalse(list(root.glob("flectar-*.keystore")))
+                        self.assertFalse(list(root.glob("hidemail-*.keystore")))
 
     def test_android_app_certificate_matches_its_pin(self):
         # Builds signed with the upload key take the app's identities from
@@ -246,7 +246,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(der).hexdigest(), pin)
         # The redirect registered in Entra for Android.
         self.assertEqual(dict(android_certificates.identities(der))["Microsoft redirect URI"],
-                         "msauth://com.flectar.mail/RS9TNniFStgBaA%2FfPjtiGDV2PGQ%3D")
+                         "msauth://com.hachitech.hidemail/RS9TNniFStgBaA%2FfPjtiGDV2PGQ%3D")
         upload_pin = (android / "play-upload-certificate.sha256").read_text()
         self.assertRegex(upload_pin, r"\A[0-9a-f]{64}\n\Z")
         self.assertNotEqual(upload_pin.strip(), pin)
@@ -278,15 +278,15 @@ class ReleaseTests(unittest.TestCase):
             module,
         )
         self.assertIn(f"DEPS file of\n# the {pinned.RELEASE} branch", module)
-        self.assertIn("install -Dm0755 out/Release/libpdfium.so /app/lib/flectar-mail/libpdfium.so", module)
-        for manifest in ("packaging/flatpak/com.flectar.mail.yml", "packaging/flathub/com.flectar.mail.yml"):
+        self.assertIn("install -Dm0755 out/Release/libpdfium.so /app/lib/hidemail/libpdfium.so", module)
+        for manifest in ("packaging/flatpak/com.hachitech.hidemail.yml", "packaging/flathub/com.hachitech.hidemail.yml"):
             text = (SCRIPTS.parent / manifest).read_text()
             with self.subTest(manifest=manifest):
                 self.assertIn("\nmodules:\n  # PDFium built from source; the app checks the PDF preview against it below.\n  - pdfium.yml\n", text)
-                self.assertIn("      - python3 scripts/test-pdf-preview.py /app/bin/flectar-mail\n", text)
+                self.assertIn("      - python3 scripts/test-pdf-preview.py /app/bin/hidemail\n", text)
 
     def test_flathub_manifest_follows_the_bundle(self):
-        bundle = (SCRIPTS.parent / "packaging/flatpak/com.flectar.mail.yml").read_text()
+        bundle = (SCRIPTS.parent / "packaging/flatpak/com.hachitech.hidemail.yml").read_text()
         template = flathub.TEMPLATE.read_text()
         # Permissions, runtime and cleanup must not drift between the two.
         # Only the bundle may reach the keyring, to move older credentials.
@@ -320,10 +320,10 @@ class ReleaseTests(unittest.TestCase):
         def modules(text):
             return [line for line in text.split("\nmodules:\n")[1].splitlines() if line.startswith("  - ")]
 
-        self.assertEqual(modules(template), ["  - pdfium.yml", "  - name: flectar-mail"])
+        self.assertEqual(modules(template), ["  - pdfium.yml", "  - name: hidemail"])
         self.assertEqual(modules(template), modules(bundle))
         self.assertEqual(commands(template), commands(bundle))
-        self.assertEqual(environment(template), environment(bundle) - {"FLECTAR_UPDATE_CHECKS"})
+        self.assertEqual(environment(template), environment(bundle) - {"HIDEMAIL_UPDATE_CHECKS"})
         # Flathub accepts only software built from source.
         pdfium = flathub.PDFIUM_MODULE.read_text()
         self.assertNotIn("type: archive", pdfium + bundle + template)
@@ -493,11 +493,11 @@ class ReleaseTests(unittest.TestCase):
                 env={**os.environ, "ANDROID_HOME": str(root)}, text=True,
             )
             self.assertIn("Google Android OAuth SHA-1: CE:48:C4:6E:4A:A0:46:EF:00:7C:1F:96:5F:87:97:69:1B:A4:0E:9F", output)
-            self.assertIn("Microsoft redirect URI: msauth://com.flectar.mail/", output)
+            self.assertIn("Microsoft redirect URI: msauth://com.hachitech.hidemail/", output)
 
     def test_android_signing_uses_certificate_not_display_name(self):
         digest = "ab" * 32
-        for subject in ("CN=Flectar Mail Test, O=Android, C=US", "C=US,O=Android,CN=Flectar Mail Test"):
+        for subject in ("CN=HideMail Test, O=Android, C=US", "C=US,O=Android,CN=HideMail Test"):
             signing = (
                 "Verified using v2 scheme (APK Signature Scheme v2): true\n"
                 "Number of signers: 1\n"
@@ -515,7 +515,7 @@ class ReleaseTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         verify_android_signing(signing.replace(": true", ": false"), mode, digest)
         # A plausible release subject cannot make a replacement key trusted.
-        production = signing.replace("CN=Flectar Mail Test", "CN=Flectar").replace(digest, "cd" * 32)
+        production = signing.replace("CN=HideMail Test", "CN=HideMail").replace(digest, "cd" * 32)
         with self.assertRaises(ValueError):
             verify_android_signing(production, "production", digest)
 
@@ -523,7 +523,7 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "resources").mkdir()
-            for name in ("com.flectar.mail.desktop", "com.flectar.mail.metainfo.xml"):
+            for name in ("com.hachitech.hidemail.desktop", "com.hachitech.hidemail.metainfo.xml"):
                 shutil.copyfile(SCRIPTS.parent / "resources" / name, root / "resources" / name)
             for version in ("0.2.0-alpha.1", "0.2.0-beta.2", "0.2.0-rc.3", "0.2.0"):
                 with self.subTest(version=version):
@@ -531,10 +531,10 @@ class ReleaseTests(unittest.TestCase):
                     destination = root / version
                     with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                         stage_linux_metadata(root, destination, arch="aarch64")
-                    desktop = (destination / "usr/share/applications/com.flectar.mail.desktop").read_text()
+                    desktop = (destination / "usr/share/applications/com.hachitech.hidemail.desktop").read_text()
                     self.assertIn(f"X-AppImage-Version={version}\n", desktop)
                     self.assertIn("X-AppImage-Arch=aarch64\n", desktop)
-                    release = ET.parse(destination / "usr/share/metainfo/com.flectar.mail.metainfo.xml").find("./releases/release")
+                    release = ET.parse(destination / "usr/share/metainfo/com.hachitech.hidemail.metainfo.xml").find("./releases/release")
                     self.assertEqual(release.get("version"), version)
                     self.assertEqual(release.get("date"), "2026-01-01")
                     self.assertEqual(release.get("type"), "development" if "-" in version else "stable")
@@ -550,21 +550,21 @@ class ReleaseTests(unittest.TestCase):
                             self.assertEqual(path.read_bytes(), (repeated / path.relative_to(destination)).read_bytes())
                     # A rebuild of the current release keeps its listed date,
                     # and the history keeps every published release.
-                    releases = ET.parse(destination / "usr/share/metainfo/com.flectar.mail.metainfo.xml").findall("./releases/release")
+                    releases = ET.parse(destination / "usr/share/metainfo/com.hachitech.hidemail.metainfo.xml").findall("./releases/release")
                     self.assertEqual(
                         [r.get("version") for r in releases[1:]],
-                        [r.get("version") for r in ET.parse(SCRIPTS.parent / "resources/com.flectar.mail.metainfo.xml").findall("./releases/release")],
+                        [r.get("version") for r in ET.parse(SCRIPTS.parent / "resources/com.hachitech.hidemail.metainfo.xml").findall("./releases/release")],
                     )
                 flatpak = root / f"{version}-flatpak"
                 with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                     stage_linux_metadata(root, flatpak, flatpak=True)
-                desktop = (flatpak / "usr/share/applications/com.flectar.mail.desktop").read_text()
+                desktop = (flatpak / "usr/share/applications/com.hachitech.hidemail.desktop").read_text()
                 self.assertNotIn("X-AppImage-", desktop)
-            listed = ET.parse(root / "resources/com.flectar.mail.metainfo.xml").find("./releases/release")
+            listed = ET.parse(root / "resources/com.hachitech.hidemail.metainfo.xml").find("./releases/release")
             (root / "Cargo.toml").write_text(f'[package]\nversion = "{listed.get("version")}"\n')
             with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                 stage_linux_metadata(root, root / "listed", arch="x86_64")
-            releases = ET.parse(root / "listed/usr/share/metainfo/com.flectar.mail.metainfo.xml").findall("./releases/release")
+            releases = ET.parse(root / "listed/usr/share/metainfo/com.hachitech.hidemail.metainfo.xml").findall("./releases/release")
             self.assertEqual(releases[0].get("version"), listed.get("version"))
             self.assertEqual(releases[0].get("date"), listed.get("date"))
             self.assertEqual(len([r for r in releases if r.get("version") == listed.get("version")]), 1)
@@ -572,7 +572,7 @@ class ReleaseTests(unittest.TestCase):
             for arch in (None, "amd64", "arm64"):
                 with self.subTest(arch=arch), self.assertRaisesRegex(ValueError, "architecture"):
                     stage_linux_metadata(root, root / "unnamed", arch=arch)
-            for name in ("com.flectar.mail.desktop", "com.flectar.mail.metainfo.xml"):
+            for name in ("com.hachitech.hidemail.desktop", "com.hachitech.hidemail.metainfo.xml"):
                 self.assertEqual((root / "resources" / name).read_bytes(), (SCRIPTS.parent / "resources" / name).read_bytes())
 
     def test_appimage_integration_keeps_mail_link_arguments(self):
@@ -580,16 +580,16 @@ class ReleaseTests(unittest.TestCase):
         # action passes an empty one; integration only replaces the program.
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            appdir = root / "Flectar Mail.AppDir"
+            appdir = root / "HideMail.AppDir"
             stage_linux_metadata(SCRIPTS.parent, appdir, arch="x86_64")
             for icon in (
-                "usr/share/icons/hicolor/512x512/apps/com.flectar.mail.png",
-                "usr/share/icons/hicolor/scalable/apps/com.flectar.mail.svg",
+                "usr/share/icons/hicolor/512x512/apps/com.hachitech.hidemail.png",
+                "usr/share/icons/hicolor/scalable/apps/com.hachitech.hidemail.svg",
             ):
                 (appdir / icon).parent.mkdir(parents=True, exist_ok=True)
                 (appdir / icon).write_text("icon")
             shutil.copyfile(SCRIPTS.parent / "resources/AppRun", appdir / "AppRun")
-            appimage = root / "downloads/Flectar Mail.AppImage"
+            appimage = root / "downloads/HideMail.AppImage"
             appimage.parent.mkdir()
             appimage.write_text("appimage")
             home = root / "home"
@@ -599,8 +599,8 @@ class ReleaseTests(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            installed = home / "Applications/flectar-mail.AppImage"
-            desktop = (home / ".local/share/applications/com.flectar.mail.desktop").read_text()
+            installed = home / "Applications/hidemail.AppImage"
+            desktop = (home / ".local/share/applications/com.hachitech.hidemail.desktop").read_text()
             exec_lines = [line for line in desktop.splitlines() if line.startswith("Exec=")]
             self.assertEqual(exec_lines, [f'Exec="{installed}" %U', f'Exec="{installed}" mailto:'])
             self.assertIn("MimeType=x-scheme-handler/mailto;\n", desktop)
@@ -627,7 +627,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f'AppUserModelToastActivatorCLSID: "{installed}"', shortcut)
         self.assertIn(
             rf'Subkey: "Software\Classes\CLSID\{{{{{installed}}}\LocalServer32"; ValueType: string; '
-            rf'ValueName: ""; ValueData: """{{app}}\flectar-mail.exe"" {argument}"',
+            rf'ValueName: ""; ValueData: """{{app}}\hidemail.exe"" {argument}"',
             installer,
         )
         manifest = ET.parse(root / "platform/windows/msix/AppxManifest.xml.in").getroot()
@@ -674,7 +674,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(entries[(rf"{capabilities}\URLAssociations", "mailto")], prog_id)
         self.assertEqual(
             entries[(rf"Software\Classes\{prog_id}\shell\open\command", "")],
-            rf'""{{app}}\flectar-mail.exe"" {option} ""%1""',
+            rf'""{{app}}\hidemail.exe"" {option} ""%1""',
         )
 
     def test_linux_package_metadata(self):
@@ -686,9 +686,9 @@ class ReleaseTests(unittest.TestCase):
                 "scripts/build-deb.sh", "scripts/build-appimage.sh",
                 "scripts/stage-linux-metadata.py", "resources/AppRun",
                 "LICENSE", "THIRD_PARTY_NOTICES.md",
-                "resources/com.flectar.mail.desktop", "resources/com.flectar.mail.metainfo.xml",
-                "resources/app-icon/flectar-mail-masked-512.png",
-                "resources/app-icon/flectar-mail-masked.svg",
+                "resources/com.hachitech.hidemail.desktop", "resources/com.hachitech.hidemail.metainfo.xml",
+                "resources/app-icon/hidemail-masked-512.png",
+                "resources/app-icon/hidemail-masked.svg",
                 "resources/fonts/google-sans-flex/OFL.txt",
                 "resources/fonts/google-sans-flex/README.md",
                 "resources/debian/source-control.in", "resources/debian/control.in",
@@ -700,7 +700,7 @@ class ReleaseTests(unittest.TestCase):
             shutil.copytree(SCRIPTS.parent / "LICENSES", root / "LICENSES")
             (root / "Cargo.toml").write_text('[package]\nversion = "0.1.0-alpha.1"\n')
             (root / "target/release").mkdir(parents=True)
-            shutil.copyfile("/bin/true", root / "target/release/flectar-mail")
+            shutil.copyfile("/bin/true", root / "target/release/hidemail")
             # This test checks package metadata using fixture ELFs. Stub only
             # the download/renderer helpers in the disposable checkout; actual
             # native PDF rendering is exercised by the dedicated smoke tests.
@@ -754,13 +754,13 @@ class ReleaseTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import sys\n"
                 "assert sys.argv[1] == '-d'\n"
-                "runpath = '$ORIGIN/../lib' if sys.argv[2].endswith('/usr/bin/flectar-mail') else '$ORIGIN'\n"
+                "runpath = '$ORIGIN/../lib' if sys.argv[2].endswith('/usr/bin/hidemail') else '$ORIGIN'\n"
                 "print(f' 0x000000000000001d (RUNPATH)            Library runpath: [{runpath}]')\n"
             )
             readelf.chmod(0o755)
             environment = {
                 **os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}", "VERSION": "stale",
-                "FLECTAR_SKIP_BUILD": "0", "FLECTAR_APP_FEATURES": "",
+                "HIDEMAIL_SKIP_BUILD": "0", "HIDEMAIL_APP_FEATURES": "",
             }
             # These name local AppImage tools; the test sets them itself.
             for name in ("LINUXDEPLOY", "PATCHELF", "APPIMAGETOOL", "APPIMAGE_RUNTIME"):
@@ -809,15 +809,15 @@ class ReleaseTests(unittest.TestCase):
                         env=environment, capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    package = root / f"target/deb/flectar-mail_0.1.0~alpha.1_{debian}.deb"
+                    package = root / f"target/deb/hidemail_0.1.0~alpha.1_{debian}.deb"
                     self.assertTrue(package.is_file())
                     for field, expected in (("Version", "0.1.0~alpha.1"), ("Architecture", debian)):
                         value = subprocess.check_output(["dpkg-deb", "--field", str(package), field], text=True)
                         self.assertEqual(value.strip(), expected)
                     extracted = root / f"extracted-{machine}"
                     subprocess.run(["dpkg-deb", "--extract", str(package), str(extracted)], check=True)
-                    desktop_path = "usr/share/applications/com.flectar.mail.desktop"
-                    metainfo_path = "usr/share/metainfo/com.flectar.mail.metainfo.xml"
+                    desktop_path = "usr/share/applications/com.hachitech.hidemail.desktop"
+                    metainfo_path = "usr/share/metainfo/com.hachitech.hidemail.metainfo.xml"
                     desktop = (extracted / desktop_path).read_text()
                     self.assertIn("X-AppImage-Version=0.1.0-alpha.1\n", desktop)
                     self.assertIn(f"X-AppImage-Arch={machine}\n", desktop)
@@ -846,7 +846,7 @@ library = pathlib.Path(sys.argv[sys.argv.index("--library") + 1])
 assert library.name == "libxkbcommon-x11.so.0"
 for name in ("libxkbcommon-x11.so.0", "libxkbcommon.so.0"):
     shutil.copyfile(library.parent / name, appdir / "usr/lib" / name)
-(appdir / "com.flectar.mail.desktop").symlink_to("usr/share/applications/com.flectar.mail.desktop")
+(appdir / "com.hachitech.hidemail.desktop").symlink_to("usr/share/applications/com.hachitech.hidemail.desktop")
 ''')
                     pack = tools / f"appimagetool-{machine}.AppImage"
                     pack.write_text('''#!/usr/bin/env python3
@@ -860,8 +860,8 @@ appdir, output = map(pathlib.Path, arguments)
 output.write_text(json.dumps({
     "version": os.environ.get("VERSION"),
     "runtime": runtime.read_text(),
-    "desktop": (appdir / "com.flectar.mail.desktop").read_text(),
-    "metainfo": (appdir / "usr/share/metainfo/com.flectar.mail.metainfo.xml").read_text(),
+    "desktop": (appdir / "com.hachitech.hidemail.desktop").read_text(),
+    "metainfo": (appdir / "usr/share/metainfo/com.hachitech.hidemail.metainfo.xml").read_text(),
 }))
 ''')
                     deploy.chmod(0o755)
@@ -886,7 +886,7 @@ output.write_text(json.dumps({
                     self.assertEqual(runs, [
                         ["linuxdeploy", str(unpacked), "1", "patchelf stand-in"], ["appimagetool"],
                     ])
-                    packaged = json.loads((root / "target/appimage/flectar-mail.AppImage").read_text())
+                    packaged = json.loads((root / "target/appimage/hidemail.AppImage").read_text())
                     # The runtime is always given, never left to appimagetool.
                     self.assertEqual(packaged["runtime"], f"{machine} runtime")
                     self.assertEqual(packaged["version"], "0.1.0-alpha.1")
@@ -903,13 +903,13 @@ output.write_text(json.dumps({
                         json.loads(line)
                         for line in (root / "linux-elf-calls.jsonl").read_text().splitlines()
                     ]
-                    executable = str(root / "target/release/flectar-mail")
+                    executable = str(root / "target/release/hidemail")
                     self.assertEqual(calls, [
                         ["arch", executable],
-                        ["verify", str(root / "target/deb/debian/flectar-mail")],
+                        ["verify", str(root / "target/deb/debian/hidemail")],
                         ["arch", executable],
-                        ["verify", str(root / "target/appimage/flectar-mail.AppDir")],
-                        ["verify", str(root / "target/appimage/.flectar-mail.AppImage.new")],
+                        ["verify", str(root / "target/appimage/hidemail.AppDir")],
+                        ["verify", str(root / "target/appimage/.hidemail.AppImage.new")],
                     ])
 
                     # Without stand-ins the packager downloads each tool from its
@@ -921,7 +921,7 @@ output.write_text(json.dumps({
                     (tools / f"patchelf-{machine}.tar.gz").write_bytes(b"damaged")
                     stand_ins["PATCHELF"] = str(unpacked)
                     # Reuse the executable rather than count another build.
-                    (root / "target/release/flectar-mail").chmod(0o755)
+                    (root / "target/release/hidemail").chmod(0o755)
                     downloads = (
                         ("LINUXDEPLOY", rf"linuxdeploy/linuxdeploy/releases/download/[^/]+/linuxdeploy-{machine}\.AppImage"),
                         ("PATCHELF", rf"NixOS/patchelf/releases/download/([^/]+)/patchelf-\1-{machine}\.tar\.gz"),
@@ -932,7 +932,7 @@ output.write_text(json.dumps({
                         earlier = {key: stand_ins[key] for key, _ in downloads[:index]}
                         result = subprocess.run(
                             ["bash", str(root / "scripts/build-appimage.sh")], cwd=root,
-                            env={**environment, **earlier, "FLECTAR_SKIP_BUILD": "1", "CURL_SERVES_JUNK": "1"},
+                            env={**environment, **earlier, "HIDEMAIL_SKIP_BUILD": "1", "CURL_SERVES_JUNK": "1"},
                             capture_output=True, text=True,
                         )
                         self.assertNotEqual(result.returncode, 0, name)
@@ -1035,7 +1035,7 @@ output.write_text(json.dumps({
             root = Path(directory)
             layout = root / "package/windows"
             (layout / "LICENSES").mkdir(parents=True)
-            for name in ("flectar-mail.exe", "pdfium.dll", "LICENSE", "LICENSES/MIT.txt"):
+            for name in ("hidemail.exe", "pdfium.dll", "LICENSE", "LICENSES/MIT.txt"):
                 (layout / name).write_text(name)
             # Stand-ins for the Windows SDK tools record their arguments and
             # keep what they would have packaged.
@@ -1083,13 +1083,13 @@ else:
             for arch in ("x64", "arm64"):
                 result = subprocess.run(
                     [*build, "pack", "--arch", arch, "--version", "1.100.8.0", str(layout),
-                     str(root / f"out/flectar-mail-{arch}.msix")],
+                     str(root / f"out/hidemail-{arch}.msix")],
                     env=environment, capture_output=True, text=True,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn("placeholder identity", result.stdout)
-                packaged = keep / f"flectar-mail-{arch}.msix"
-                self.assertEqual((packaged / "flectar-mail.exe").read_text(), "flectar-mail.exe")
+                packaged = keep / f"hidemail-{arch}.msix"
+                self.assertEqual((packaged / "hidemail.exe").read_text(), "hidemail.exe")
                 self.assertTrue((packaged / "LICENSES/MIT.txt").is_file())
                 manifest = ET.parse(packaged / "AppxManifest.xml").getroot()
                 ns = {
@@ -1133,20 +1133,20 @@ else:
             autostart = (SCRIPTS.parent / "src/autostart.rs").read_text()
             extension = manifest.find("m:Applications/m:Application/m:Extensions/uap5:Extension", ns)
             self.assertEqual(extension.get("Category"), "windows.startupTask")
-            self.assertEqual(extension.get("Executable"), "flectar-mail.exe")
+            self.assertEqual(extension.get("Executable"), "hidemail.exe")
             task = extension.find("uap5:StartupTask", ns).get("TaskId")
             self.assertIn(f'h!("{task}")', autostart)
             parameters = extension.get("{http://schemas.microsoft.com/appx/manifest/uap/windows10/10}Parameters")
             self.assertIn(f'BACKGROUND_ARGUMENT: &str = "{parameters}"', autostart)
 
             result = subprocess.run(
-                [*build, "bundle", "--version", "1.100.8.0", str(root / "out/flectar-mail.msixbundle"),
-                 str(root / "out/flectar-mail-x64.msix"), str(root / "out/flectar-mail-arm64.msix")],
+                [*build, "bundle", "--version", "1.100.8.0", str(root / "out/hidemail.msixbundle"),
+                 str(root / "out/hidemail-x64.msix"), str(root / "out/hidemail-arm64.msix")],
                 env=environment, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual(json.loads((root / "out/flectar-mail.msixbundle").read_text()),
-                             ["flectar-mail-arm64.msix", "flectar-mail-x64.msix"])
+            self.assertEqual(json.loads((root / "out/hidemail.msixbundle").read_text()),
+                             ["hidemail-arm64.msix", "hidemail-x64.msix"])
             bundled = [json.loads(line) for line in calls.read_text().splitlines()][-1]
             self.assertEqual(bundled[:5], ["makeappx", "bundle", "/o", "/bv", "1.100.8.0"])
 
@@ -1172,12 +1172,12 @@ else:
     def test_ios_app_packages_into_an_unsigned_ipa(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            app = root / "FlectarMail.app"
+            app = root / "HideMail.app"
             (app / "Frameworks/PDFium.framework").mkdir(parents=True)
-            (app / "Licenses/Flectar Mail").mkdir(parents=True)
+            (app / "Licenses/HideMail").mkdir(parents=True)
             info = {
-                "CFBundleExecutable": "FlectarMail",
-                "CFBundleIdentifier": "com.flectar.mail",
+                "CFBundleExecutable": "HideMail",
+                "CFBundleIdentifier": "com.hachitech.hidemail",
                 "CFBundleShortVersionString": "0.1.0",
                 "CFBundleVersion": "1000008",
                 "MinimumOSVersion": "17.0",
@@ -1185,9 +1185,9 @@ else:
             # Xcode writes the built Info.plist in binary form.
             (app / "Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             for name, mode in (
-                ("FlectarMail", 0o755),
+                ("HideMail", 0o755),
                 ("Frameworks/PDFium.framework/PDFium", 0o755),
-                ("Licenses/Flectar Mail/LICENSE", 0o644),
+                ("Licenses/HideMail/LICENSE", 0o644),
             ):
                 (app / name).write_bytes(name.encode())
                 (app / name).chmod(mode)
@@ -1195,33 +1195,33 @@ else:
             with patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1767225600"}):
                 ios_release.write_ipa(app, ipa, "0.1.0", "1000008")
                 first = ipa.read_bytes()
-                (app / "FlectarMail").touch()
+                (app / "HideMail").touch()
                 ios_release.write_ipa(app, ipa, "0.1.0", "1000008")
             # The same app always packages into the same IPA.
             self.assertEqual(ipa.read_bytes(), first)
             self.assertEqual(list(root.glob("*.partial")), [])
             with zipfile.ZipFile(ipa) as archive:
                 entries = {entry.filename: entry for entry in archive.infolist()}
-                self.assertEqual(plistlib.loads(archive.read("Payload/FlectarMail.app/Info.plist")), info)
+                self.assertEqual(plistlib.loads(archive.read("Payload/HideMail.app/Info.plist")), info)
             self.assertEqual(sorted(entries), [
                 "Payload/",
-                "Payload/FlectarMail.app/",
-                "Payload/FlectarMail.app/FlectarMail",
-                "Payload/FlectarMail.app/Frameworks/",
-                "Payload/FlectarMail.app/Frameworks/PDFium.framework/",
-                "Payload/FlectarMail.app/Frameworks/PDFium.framework/PDFium",
-                "Payload/FlectarMail.app/Info.plist",
-                "Payload/FlectarMail.app/Licenses/",
-                "Payload/FlectarMail.app/Licenses/Flectar Mail/",
-                "Payload/FlectarMail.app/Licenses/Flectar Mail/LICENSE",
+                "Payload/HideMail.app/",
+                "Payload/HideMail.app/HideMail",
+                "Payload/HideMail.app/Frameworks/",
+                "Payload/HideMail.app/Frameworks/PDFium.framework/",
+                "Payload/HideMail.app/Frameworks/PDFium.framework/PDFium",
+                "Payload/HideMail.app/Info.plist",
+                "Payload/HideMail.app/Licenses/",
+                "Payload/HideMail.app/Licenses/HideMail/",
+                "Payload/HideMail.app/Licenses/HideMail/LICENSE",
             ])
             # Executables stay executable.
             for name, mode in (
-                ("FlectarMail", 0o755),
+                ("HideMail", 0o755),
                 ("Frameworks/PDFium.framework/PDFium", 0o755),
-                ("Licenses/Flectar Mail/LICENSE", 0o644),
+                ("Licenses/HideMail/LICENSE", 0o644),
             ):
-                self.assertEqual(entries[f"Payload/FlectarMail.app/{name}"].external_attr >> 16 & 0o777, mode)
+                self.assertEqual(entries[f"Payload/HideMail.app/{name}"].external_attr >> 16 & 0o777, mode)
             self.assertEqual({entry.date_time for entry in entries.values()}, {(2026, 1, 1, 0, 0, 0)})
 
             # Another identity or version, or a missing executable, is refused.
@@ -1239,10 +1239,10 @@ else:
                     with self.assertRaises(ValueError):
                         ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
             (app / "Info.plist").write_bytes(plistlib.dumps(info))
-            (app / "FlectarMail").chmod(0o644)
+            (app / "HideMail").chmod(0o644)
             with self.assertRaises(ValueError):
                 ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
-            (app / "FlectarMail").chmod(0o755)
+            (app / "HideMail").chmod(0o755)
             # Sideloading tools sign the app; signing material and symbolic
             # links would not survive that.
             for name in ("_CodeSignature", "Frameworks/PDFium.framework/_CodeSignature", "embedded.mobileprovision"):
@@ -1251,7 +1251,7 @@ else:
                     with self.assertRaisesRegex(ValueError, "unsigned"):
                         ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
                     (app / name).rmdir()
-            (app / "Frameworks/link").symlink_to("../FlectarMail")
+            (app / "Frameworks/link").symlink_to("../HideMail")
             with self.assertRaisesRegex(ValueError, "symbolic link"):
                 ios_release.write_ipa(app, root / "refused.ipa", "0.1.0", "1000008")
             (app / "Frameworks/link").unlink()
@@ -1266,7 +1266,7 @@ else:
             (root / "scripts").mkdir()
             for name in ("package-ios.sh", "ios-release.py", "android-version-code.py"):
                 shutil.copyfile(SCRIPTS / name, root / "scripts" / name)
-            (root / "Cargo.toml").write_text('[package]\nname = "flectar-mail"\nversion = "0.1.0-alpha.8"\n')
+            (root / "Cargo.toml").write_text('[package]\nname = "hidemail"\nversion = "0.1.0-alpha.8"\n')
             tools = root / "bin"
             tools.mkdir()
             calls = root / "calls.log"
@@ -1279,14 +1279,14 @@ with open({str(calls)!r}, "a") as log:
     log.write("xcodebuild " + " ".join(sys.argv[1:]) + "\\n")
 arguments = sys.argv[1:]
 settings = dict(argument.split("=", 1) for argument in arguments if "=" in argument)
-app = Path(arguments[arguments.index("-archivePath") + 1], "Products/Applications/FlectarMail.app")
+app = Path(arguments[arguments.index("-archivePath") + 1], "Products/Applications/HideMail.app")
 (app / "Frameworks/PDFium.framework").mkdir(parents=True)
-for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
+for name in ("HideMail", "Frameworks/PDFium.framework/PDFium"):
     (app / name).write_bytes(b"binary")
     (app / name).chmod(0o755)
 (app / "Info.plist").write_bytes(plistlib.dumps({{
-    "CFBundleExecutable": "FlectarMail",
-    "CFBundleIdentifier": "com.flectar.mail",
+    "CFBundleExecutable": "HideMail",
+    "CFBundleIdentifier": "com.hachitech.hidemail",
     "CFBundleShortVersionString": settings["MARKETING_VERSION"],
     "CFBundleVersion": settings["CURRENT_PROJECT_VERSION"],
     "MinimumOSVersion": "17.0",
@@ -1303,15 +1303,15 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            with zipfile.ZipFile(root / "out/flectar-mail-ios-arm64.ipa") as archive:
-                info = plistlib.loads(archive.read("Payload/FlectarMail.app/Info.plist"))
+            with zipfile.ZipFile(root / "out/hidemail-ios-arm64.ipa") as archive:
+                info = plistlib.loads(archive.read("Payload/HideMail.app/Info.plist"))
             # Prereleases share the numeric version; the build number orders them.
             self.assertEqual(info["CFBundleShortVersionString"], "0.1.0")
             self.assertEqual(info["CFBundleVersion"], str(android_version_code("0.1.0-alpha.8")))
             log = calls.read_text()
             self.assertIn(f"xcodegen generate --spec {root}/platform/ios/project.yml", log)
             self.assertIn("CODE_SIGNING_ALLOWED=NO", log)
-            self.assertIn(f"-archivePath {root}/out/FlectarMail.xcarchive", log)
+            self.assertIn(f"-archivePath {root}/out/HideMail.xcarchive", log)
 
             result = subprocess.run(
                 ["bash", "scripts/package-ios.sh", "signed"], cwd=root,
@@ -1319,7 +1319,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("must be unsigned", result.stderr)
-            self.assertFalse((root / "signed/flectar-mail-ios-arm64.ipa").exists())
+            self.assertFalse((root / "signed/hidemail-ios-arm64.ipa").exists())
 
     def test_macos_app_signs_with_the_hardened_runtime(self):
         # Run the real script with stand-ins for the macOS tools.
@@ -1327,7 +1327,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             root = Path(directory)
             for name in (
                 "scripts/package-macos.sh", "platform/macos/Info.plist.in",
-                "platform/macos/com.flectar.mail.login.plist", "platform/macos/flectar-mail.entitlements",
+                "platform/macos/com.hachitech.hidemail.login.plist", "platform/macos/hidemail.entitlements",
                 "LICENSE", "THIRD_PARTY_NOTICES.md",
                 "resources/fonts/google-sans-flex/OFL.txt", "resources/fonts/google-sans-flex/README.md",
                 "resources/fonts/noto-emoji/OFL.txt", "resources/fonts/noto-emoji/README.md",
@@ -1335,8 +1335,8 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(SCRIPTS.parent / name, root / name)
             shutil.copytree(SCRIPTS.parent / "LICENSES", root / "LICENSES")
-            (root / "Cargo.toml").write_text('[package]\nname = "flectar-mail"\nversion = "0.1.0-beta.1"\n')
-            binary = root / "flectar-mail"
+            (root / "Cargo.toml").write_text('[package]\nname = "hidemail"\nversion = "0.1.0-beta.1"\n')
+            binary = root / "hidemail"
             binary.write_bytes(b"binary")
             binary.chmod(0o755)
             calls = root / "calls.jsonl"
@@ -1401,15 +1401,15 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             command = ["bash", "scripts/package-macos.sh", str(binary), str(root / "out"), "arm64"]
             result = subprocess.run(command, cwd=root, env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            app = str(root / "out/Flectar Mail.app")
-            entitlements = str(root / "platform/macos/flectar-mail.entitlements")
+            app = str(root / "out/HideMail.app")
+            entitlements = str(root / "platform/macos/hidemail.entitlements")
             log = [json.loads(line) for line in calls.read_text().splitlines()]
             self.assertEqual(log, [
                 ["codesign", "--force", "--sign", "-", f"{app}/Contents/Frameworks/libpdfium.dylib"],
                 ["codesign", "--force", "--options", "runtime", "--entitlements", entitlements, "--sign", "-", app],
                 ["codesign", "--display", "--verbose=2", app],
                 # The PDF worker must still load PDFium under the hardened runtime.
-                ["test-pdf-preview", f"{app}/Contents/MacOS/flectar-mail"],
+                ["test-pdf-preview", f"{app}/Contents/MacOS/hidemail"],
                 ["codesign", "--verify", "--deep", "--strict", app],
             ])
             # The only exception lets the worker load the ad-hoc signed PDFium.
@@ -1437,21 +1437,21 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
     def write_ios_ipa(path, version, **changes):
         """A minimal IPA of `version`, as scripts/package-ios.sh stamps it."""
         info = {
-            "CFBundleExecutable": "FlectarMail",
-            "CFBundleIdentifier": "com.flectar.mail",
+            "CFBundleExecutable": "HideMail",
+            "CFBundleIdentifier": "com.hachitech.hidemail",
             "CFBundleShortVersionString": version.split("-")[0],
             "CFBundleVersion": str(android_version_code(version)),
             "MinimumOSVersion": "17.0",
-            "NSLocalNetworkUsageDescription": "Flectar Mail connects to mail servers on your local network.",
+            "NSLocalNetworkUsageDescription": "HideMail connects to mail servers on your local network.",
             "UILaunchScreen": {},
             **changes,
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, "w") as archive:
-            archive.writestr("Payload/FlectarMail.app/Info.plist", plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+            archive.writestr("Payload/HideMail.app/Info.plist", plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             # A framework's Info.plist is not the app's.
             archive.writestr(
-                "Payload/FlectarMail.app/Frameworks/PDFium.framework/Info.plist",
+                "Payload/HideMail.app/Frameworks/PDFium.framework/Info.plist",
                 plistlib.dumps({"CFBundleIdentifier": "org.pdfium"}),
             )
         return path
@@ -1459,37 +1459,37 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
     def test_ios_source_describes_the_release_ipa(self):
         with tempfile.TemporaryDirectory() as directory:
             ipa = self.write_ios_ipa(Path(directory) / "app.ipa", "0.1.0-beta.1")
-            document = ios_release.source(ipa, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+            document = ios_release.source(ipa, "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             app = document["apps"][0]
             self.assertEqual(app["versions"], [{
                 "version": "0.1.0",
                 "buildVersion": str(android_version_code("0.1.0-beta.1")),
                 "marketingVersion": "0.1.0-beta.1",
                 "date": "2026-11-20T10:00:00Z",
-                "localizedDescription": "Release notes: https://github.com/flectar/mail/releases/tag/v0.1.0-beta.1",
-                "downloadURL": "https://github.com/flectar/mail/releases/download/v0.1.0-beta.1/flectar-mail-0.1.0-beta.1-ios-arm64.ipa",
+                "localizedDescription": "Release notes: https://github.com/cuonghachitech-ctrl/HideMail/releases/tag/v0.1.0-beta.1",
+                "downloadURL": "https://github.com/cuonghachitech-ctrl/HideMail/releases/download/v0.1.0-beta.1/hidemail-0.1.0-beta.1-ios-arm64.ipa",
                 "size": ipa.stat().st_size,
                 "sha256": hashlib.sha256(ipa.read_bytes()).hexdigest(),
                 "minOSVersion": "17.0",
             }])
-            self.assertEqual(app["bundleIdentifier"], "com.flectar.mail")
+            self.assertEqual(app["bundleIdentifier"], "com.hachitech.hidemail")
             # The address people add once; the latest release always has it.
             self.assertEqual(
                 document["sourceURL"],
-                "https://github.com/flectar/mail/releases/latest/download/flectar-mail-altstore-source.json",
+                "https://github.com/cuonghachitech-ctrl/HideMail/releases/latest/download/hidemail-altstore-source.json",
             )
             # AltStore and SideStore refuse apps that ask for a permission
             # their source does not list.
             self.assertEqual(app["appPermissions"], {
                 "entitlements": [],
-                "privacy": {"NSLocalNetworkUsageDescription": "Flectar Mail connects to mail servers on your local network."},
+                "privacy": {"NSLocalNetworkUsageDescription": "HideMail connects to mail servers on your local network."},
             })
             # Releases that predate version lists read the newest version here.
             latest = app["versions"][0]
             for key, field in (("version", "version"), ("versionDate", "date"), ("downloadURL", "downloadURL"), ("size", "size")):
                 self.assertEqual(app[key], latest[field])
             # Images come from the release's tag, and exist there.
-            prefix = "https://raw.githubusercontent.com/flectar/mail/v0.1.0-beta.1/"
+            prefix = "https://raw.githubusercontent.com/cuonghachitech-ctrl/HideMail/v0.1.0-beta.1/"
             shots = [shot for device in app["screenshots"].values() for shot in device]
             self.assertTrue(app["screenshots"]["ipad"])
             for address in (document["iconURL"], app["iconURL"], *(shot["imageURL"] for shot in shots), *app["screenshotURLs"]):
@@ -1504,7 +1504,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
                 with self.subTest(change=change):
                     self.write_ios_ipa(ipa, "0.1.0-beta.1", **change)
                     with self.assertRaises(ValueError):
-                        ios_release.source(ipa, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                        ios_release.source(ipa, "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
 
     def test_staging_and_checksums(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1513,36 +1513,36 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             source.mkdir()
             # Workflow artifacts unpack into folders named after the artifact.
             names = (
-                "flectar-mail-linux-x64/appimage/flectar-mail.AppImage",
-                "flectar-mail-linux-x64/deb/flectar-mail_0.1.0~beta.1_amd64.deb",
-                "flectar-mail-linux-arm64/appimage/flectar-mail.AppImage",
-                "flectar-mail-linux-arm64/deb/flectar-mail_0.1.0~beta.1_arm64.deb",
-                "flectar-mail-rpm-x64/flectar-mail.rpm",
-                "flectar-mail-rpm-arm64/flectar-mail.rpm",
-                "flectar-mail-flatpak-x64/flectar-mail.flatpak",
-                "flectar-mail-flatpak-arm64/flectar-mail.flatpak",
-                "flectar-mail-windows-x64/flectar-mail-windows-x64.zip",
-                "flectar-mail-windows-x64/flectar-mail-windows-x64-setup.exe",
-                "flectar-mail-windows-arm64/flectar-mail-windows-arm64.zip",
-                "flectar-mail-windows-arm64/flectar-mail-windows-arm64-setup.exe",
-                "flectar-mail-macos-arm64/flectar-mail-macos-arm64.zip",
-                "flectar-mail-macos-arm64/flectar-mail-macos-arm64.dmg",
-                "flectar-mail-macos-x64/flectar-mail-macos-x64.zip",
-                "flectar-mail-macos-x64/flectar-mail-macos-x64.dmg",
-                "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa",
-                "flectar-mail-android-signed-arm64/flectar-mail.apk",
+                "hidemail-linux-x64/appimage/hidemail.AppImage",
+                "hidemail-linux-x64/deb/hidemail_0.1.0~beta.1_amd64.deb",
+                "hidemail-linux-arm64/appimage/hidemail.AppImage",
+                "hidemail-linux-arm64/deb/hidemail_0.1.0~beta.1_arm64.deb",
+                "hidemail-rpm-x64/hidemail.rpm",
+                "hidemail-rpm-arm64/hidemail.rpm",
+                "hidemail-flatpak-x64/hidemail.flatpak",
+                "hidemail-flatpak-arm64/hidemail.flatpak",
+                "hidemail-windows-x64/hidemail-windows-x64.zip",
+                "hidemail-windows-x64/hidemail-windows-x64-setup.exe",
+                "hidemail-windows-arm64/hidemail-windows-arm64.zip",
+                "hidemail-windows-arm64/hidemail-windows-arm64-setup.exe",
+                "hidemail-macos-arm64/hidemail-macos-arm64.zip",
+                "hidemail-macos-arm64/hidemail-macos-arm64.dmg",
+                "hidemail-macos-x64/hidemail-macos-x64.zip",
+                "hidemail-macos-x64/hidemail-macos-x64.dmg",
+                "hidemail-ios-arm64/hidemail-ios-arm64.ipa",
+                "hidemail-android-signed-arm64/hidemail.apk",
             )
             for name in names:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(name.encode())
-            ipa = self.write_ios_ipa(source / "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa", "0.1.0-beta.1")
-            (source / "flectar-mail-linux-x64/startup-benchmark/benchmark.json").parent.mkdir()
-            (source / "flectar-mail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
+            ipa = self.write_ios_ipa(source / "hidemail-ios-arm64/hidemail-ios-arm64.ipa", "0.1.0-beta.1")
+            (source / "hidemail-linux-x64/startup-benchmark/benchmark.json").parent.mkdir()
+            (source / "hidemail-linux-x64/startup-benchmark/benchmark.json").write_text("{}")
             dist = root / "dist"
-            prepare(source, dist, "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+            prepare(source, dist, "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             self.assertEqual(len(list(dist.iterdir())), 20)
-            self.assertTrue((dist / "flectar-mail-0.1.0-beta.1-android-arm64.apk").is_file())
+            self.assertTrue((dist / "hidemail-0.1.0-beta.1-android-arm64.apk").is_file())
             self.assertEqual((dist / ios_release.ipa_name("0.1.0-beta.1")).read_bytes(), ipa.read_bytes())
             # The AltStore source describes the staged IPA and is checksummed
             # like every other download.
@@ -1551,17 +1551,17 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn(f"  {ios_release.SOURCE_NAME}\n", (dist / "SHA256SUMS").read_text())
             # Each download comes from its own architecture's artifact.
             for download, name in (
-                ("flectar-mail-0.1.0-beta.1-linux-x64.AppImage", names[0]),
-                ("flectar-mail-0.1.0-beta.1-linux-arm64.AppImage", names[2]),
-                ("flectar-mail-0.1.0-beta.1-linux-x64.rpm", names[4]),
-                ("flectar-mail-0.1.0-beta.1-linux-arm64.rpm", names[5]),
-                ("flectar-mail-0.1.0-beta.1-linux-x64.flatpak", names[6]),
-                ("flectar-mail-0.1.0-beta.1-linux-arm64.flatpak", names[7]),
+                ("hidemail-0.1.0-beta.1-linux-x64.AppImage", names[0]),
+                ("hidemail-0.1.0-beta.1-linux-arm64.AppImage", names[2]),
+                ("hidemail-0.1.0-beta.1-linux-x64.rpm", names[4]),
+                ("hidemail-0.1.0-beta.1-linux-arm64.rpm", names[5]),
+                ("hidemail-0.1.0-beta.1-linux-x64.flatpak", names[6]),
+                ("hidemail-0.1.0-beta.1-linux-arm64.flatpak", names[7]),
                 # GitHub must not rewrite a download name after we checksum it.
-                ("flectar-mail_0.1.0.beta.1_amd64.deb", names[1]),
-                ("flectar-mail_0.1.0.beta.1_arm64.deb", names[3]),
-                ("flectar-mail-0.1.0-beta.1-windows-arm64.zip", names[10]),
-                ("flectar-mail-0.1.0-beta.1-windows-arm64-setup.exe", names[11]),
+                ("hidemail_0.1.0.beta.1_amd64.deb", names[1]),
+                ("hidemail_0.1.0.beta.1_arm64.deb", names[3]),
+                ("hidemail-0.1.0-beta.1-windows-arm64.zip", names[10]),
+                ("hidemail-0.1.0-beta.1-windows-arm64-setup.exe", names[11]),
             ):
                 self.assertEqual((dist / download).read_bytes(), name.encode())
             for path in dist.iterdir():
@@ -1574,46 +1574,46 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             missing = source / names[-1]
             missing.unlink()
             with self.assertRaises(ValueError):
-                prepare(source, root / "missing", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "missing", "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             self.assertFalse((root / "missing").exists())
             missing.write_bytes(b"")
             with self.assertRaises(ValueError):
-                prepare(source, root / "empty", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "empty", "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             missing.write_bytes(b"apk")
             (missing.parent / "copy").mkdir()
             (missing.parent / "copy" / missing.name).write_bytes(b"duplicate")
             with self.assertRaises(ValueError):
-                prepare(source, root / "duplicate", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "duplicate", "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             shutil.rmtree(missing.parent / "copy")
 
             # A package in another architecture's artifact does not count.
-            arm_rpm = source / "flectar-mail-rpm-arm64/flectar-mail.rpm"
-            arm_rpm.rename(source / "flectar-mail-rpm-x64/arm64.rpm")
-            with self.assertRaisesRegex(ValueError, "flectar-mail-rpm-arm64/flectar-mail.rpm"):
-                prepare(source, root / "wrong-artifact", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
-            (source / "flectar-mail-rpm-x64/arm64.rpm").rename(arm_rpm)
+            arm_rpm = source / "hidemail-rpm-arm64/hidemail.rpm"
+            arm_rpm.rename(source / "hidemail-rpm-x64/arm64.rpm")
+            with self.assertRaisesRegex(ValueError, "hidemail-rpm-arm64/hidemail.rpm"):
+                prepare(source, root / "wrong-artifact", "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
+            (source / "hidemail-rpm-x64/arm64.rpm").rename(arm_rpm)
 
             # An IPA built for another version stops the release before
             # anything is staged.
             self.write_ios_ipa(ipa, "0.1.0-beta.2")
             with self.assertRaisesRegex(ValueError, "CFBundleVersion"):
-                prepare(source, root / "other-ipa", "0.1.0-beta.1", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "other-ipa", "0.1.0-beta.1", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             self.assertFalse((root / "other-ipa").exists())
 
             # Stable releases also require exactly one signed Android APK.
-            for artifact, arch in (("flectar-mail-linux-x64", "amd64"), ("flectar-mail-linux-arm64", "arm64")):
+            for artifact, arch in (("hidemail-linux-x64", "amd64"), ("hidemail-linux-arm64", "arm64")):
                 folder = source / artifact / "deb"
-                (folder / f"flectar-mail_0.1.0~beta.1_{arch}.deb").rename(folder / f"flectar-mail_0.1.0_{arch}.deb")
-            self.write_ios_ipa(source / "flectar-mail-ios-arm64/flectar-mail-ios-arm64.ipa", "0.1.0")
+                (folder / f"hidemail_0.1.0~beta.1_{arch}.deb").rename(folder / f"hidemail_0.1.0_{arch}.deb")
+            self.write_ios_ipa(source / "hidemail-ios-arm64/hidemail-ios-arm64.ipa", "0.1.0")
             stable_dist = root / "stable"
-            prepare(source, stable_dist, "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
+            prepare(source, stable_dist, "0.1.0", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
             self.assertEqual(len(list(stable_dist.iterdir())), 20)
-            self.assertTrue((stable_dist / "flectar-mail_0.1.0_amd64.deb").is_file())
-            self.assertTrue((stable_dist / "flectar-mail_0.1.0_arm64.deb").is_file())
-            self.assertTrue((stable_dist / "flectar-mail-0.1.0-android-arm64.apk").is_file())
+            self.assertTrue((stable_dist / "hidemail_0.1.0_amd64.deb").is_file())
+            self.assertTrue((stable_dist / "hidemail_0.1.0_arm64.deb").is_file())
+            self.assertTrue((stable_dist / "hidemail-0.1.0-android-arm64.apk").is_file())
             missing.unlink()
             with self.assertRaises(ValueError):
-                prepare(source, root / "missing-stable", "0.1.0", "flectar/mail", "2026-11-20T10:00:00Z")
+                prepare(source, root / "missing-stable", "0.1.0", "cuonghachitech-ctrl/HideMail", "2026-11-20T10:00:00Z")
 
     def test_notes_distinguish_android_preview(self):
         for version in ("0.1.0-beta.1", "0.1.0"):
@@ -1624,14 +1624,14 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
         self.assertIn("Linux and Windows on x64 and arm64", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("-linux-arm64.rpm", release_assets.release_notes("0.1.0-beta.1"))
         self.assertIn("Sideload it with AltStore", release_assets.release_notes("0.1.0-beta.1"))
-        self.assertIn(ios_release.source_address("flectar/mail"), release_assets.release_notes("0.1.0-beta.1"))
+        self.assertIn(ios_release.source_address("cuonghachitech-ctrl/HideMail"), release_assets.release_notes("0.1.0-beta.1"))
 
     def test_metadata_rejects_stale_android_lockfile(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "platform/android").mkdir(parents=True)
             (root / "Cargo.toml").write_text('[package]\nversion = "0.2.0-beta.1"\n')
-            lock = '[[package]]\nname = "flectar-mail"\nversion = "0.2.0-beta.1"\n'
+            lock = '[[package]]\nname = "hidemail"\nversion = "0.2.0-beta.1"\n'
             (root / "Cargo.lock").write_text(lock)
             android_lock = root / "platform/android/Cargo.lock"
             android_lock.write_text(lock.replace("0.2.0-beta.1", "0.1.0"))
@@ -1641,7 +1641,7 @@ for name in ("FlectarMail", "Frameworks/PDFium.framework/PDFium"):
             self.assertIn("platform/android/Cargo.lock", result.stderr)
             android_lock.write_text(lock)
             # A tag must head the AppStream release history, which keeps its date.
-            metainfo = root / "resources/com.flectar.mail.metainfo.xml"
+            metainfo = root / "resources/com.hachitech.hidemail.metainfo.xml"
             metainfo.parent.mkdir()
             listing = '<component><releases>{}<release version="0.1.0" date="2026-01-01"/></releases></component>'
             for releases in ("", '<release version="0.2.0-alpha.1" date="2026-02-01"/>'):

@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::mail_work::UndoableBatch;
-use flectar_mail_core::models::{Address, SaveDraftArgs, UnsubscribeOffer, UnsubscribeOutcome};
+use hidemail_core::models::{Address, SaveDraftArgs, UnsubscribeOffer, UnsubscribeOutcome};
 use std::future::Future;
 
 /// The list the dialog is about.

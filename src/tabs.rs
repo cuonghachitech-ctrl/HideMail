@@ -11,7 +11,7 @@
 use super::*;
 use crate::mail_scope::{LabelKind, category_named};
 use chrono::NaiveDate;
-use flectar_mail_core::autolabel::Category;
+use hidemail_core::autolabel::Category;
 use std::path::Path;
 use std::rc::Weak;
 
@@ -2473,12 +2473,12 @@ mod tests {
         assert_eq!(saved.tabs[0].title, "Marketing");
         assert_eq!(
             saved.tabs[0].title_category.as_deref(),
-            Some("FlectarMailAutoMarketing")
+            Some("HideMailAutoMarketing")
         );
         assert_eq!(saved.tabs[0].title_mailbox, None);
         assert_eq!(saved.tabs[1].title_category, None);
         let json = serde_json::to_string(&saved).unwrap();
-        assert!(json.contains(r#""title_category":"FlectarMailAutoMarketing""#));
+        assert!(json.contains(r#""title_category":"HideMailAutoMarketing""#));
         assert_eq!(json.matches("title_category").count(), 1);
         let reloaded = TabStrip::restore(serde_json::from_str(&json).unwrap());
         assert_eq!(titles(&reloaded), titles(&strip));
@@ -2493,14 +2493,14 @@ mod tests {
         assert_eq!(
             read(
                 r#"{"tabs":[{"location":{"workspace":"mail","scope":"Category:5"},
-                    "title":"","title_category":"FlectarMailAutoNews"}]}"#
+                    "title":"","title_category":"HideMailAutoNews"}]}"#
             ),
             MailTitle::Category(Category::News)
         );
         assert_eq!(
             read(
                 r#"{"tabs":[{"location":{"workspace":"mail","scope":"Category:5"},
-                    "title":"Offers","title_category":"FlectarMailAutoOutreach"}]}"#
+                    "title":"Offers","title_category":"HideMailAutoOutreach"}]}"#
             ),
             MailTitle::Text("Offers".into())
         );
@@ -3054,7 +3054,7 @@ mod tests {
             name: None,
             avatar_url: None,
             provider: Provider::Generic,
-            auth_kind: flectar_mail_core::models::AuthKind::Password,
+            auth_kind: hidemail_core::models::AuthKind::Password,
             mail_protocol: MailProtocol::Imap,
             sync_state: "idle".into(),
             sync_error: None,

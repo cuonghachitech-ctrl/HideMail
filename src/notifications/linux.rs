@@ -28,7 +28,7 @@ use std::{
 /// How long the notification service may take to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 /// The desktop entry, and the application id the desktop knows the app by.
-const APP_ID: &str = "com.flectar.mail";
+const APP_ID: &str = "com.hachitech.hidemail";
 
 pub(crate) fn host() -> Option<Arc<dyn NotificationHost>> {
     Some(Arc::new(Host(Arc::default())))
@@ -159,7 +159,7 @@ mod badge {
     };
 
     const INTERFACE: &str = "com.canonical.Unity.LauncherEntry";
-    const PATH: &str = "/com/flectar/mail/LauncherEntry";
+    const PATH: &str = "/com/cuonghachitech-ctrl/HideMail/LauncherEntry";
     /// The name a dock that shows counts owns.
     const DOCK: &str = "com.canonical.Unity";
 
@@ -271,19 +271,19 @@ mod badge {
         #[test]
         fn docks_know_the_app_by_its_desktop_entry() {
             let renamed = OsStr::new(
-                "/home/a/.local/share/applications/appimagekit_0f3-com.flectar.mail.desktop",
+                "/home/a/.local/share/applications/appimagekit_0f3-com.hachitech.hidemail.desktop",
             );
             assert_eq!(
                 desktop_entry(None, None, None, 7),
-                "com.flectar.mail.desktop"
+                "com.hachitech.hidemail.desktop"
             );
             assert_eq!(
-                desktop_entry(Some("com.flectar.mail"), Some(renamed), Some("7"), 7),
-                "com.flectar.mail.desktop"
+                desktop_entry(Some("com.hachitech.hidemail"), Some(renamed), Some("7"), 7),
+                "com.hachitech.hidemail.desktop"
             );
             assert_eq!(
                 desktop_entry(None, Some(renamed), Some("7"), 7),
-                "appimagekit_0f3-com.flectar.mail.desktop"
+                "appimagekit_0f3-com.hachitech.hidemail.desktop"
             );
             // Inherited from a terminal started from its own entry.
             assert_eq!(
@@ -295,15 +295,15 @@ mod badge {
                     Some("3"),
                     7
                 ),
-                "com.flectar.mail.desktop"
+                "com.hachitech.hidemail.desktop"
             );
             assert_eq!(
-                desktop_entry(None, Some(OsStr::new("/tmp/flectar")), Some("7"), 7),
-                "com.flectar.mail.desktop"
+                desktop_entry(None, Some(OsStr::new("/tmp/hidemail")), Some("7"), 7),
+                "com.hachitech.hidemail.desktop"
             );
             assert_eq!(
                 desktop_entry(Some(""), None, None, 7),
-                "com.flectar.mail.desktop"
+                "com.hachitech.hidemail.desktop"
             );
         }
     }
@@ -504,7 +504,7 @@ mod imp {
                 (false, _) => hints.insert("suppress-sound", true.into()),
             };
             let arguments = (
-                "Flectar Mail",
+                "HideMail",
                 replaces,
                 APP_ID,
                 alert.title.as_str(),
@@ -717,7 +717,7 @@ mod imp {
     /// activation token the window needs to take focus.
     const ACTION: &str = "notification";
     /// The app's object for `org.freedesktop.Application`, from its id.
-    const APP_PATH: &str = "/com/flectar/mail";
+    const APP_PATH: &str = "/com/cuonghachitech-ctrl/HideMail";
 
     pub(super) struct Service {
         proxy: NotificationProxy<'static>,

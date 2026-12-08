@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="../../resources/app-icon/flectar-mail-masked.png" width="88" alt="Logotipo de Flectar Mail">
+  <img src="../../resources/app-icon/hidemail-masked.png" width="88" alt="Logotipo de HideMail">
   <h1 align="center">
-    Flectar Mail
+    HideMail
   </h1>
   <p>
     <a href="../../README.md">English</a> · <strong>Español</strong> · <a href="README.de.md">Deutsch</a> ·
@@ -10,19 +10,18 @@
   </p>
   <div align="center">
     <h3>El correo vuelve a ser rápido</h3>
-    <p>Diseñado desde cero para la velocidad. Flectar Mail ofrece rendimiento nativo, inicio instantáneo y unos 20 MB de memoria privada en reposo.</p>
+    <p>Diseñado desde cero para la velocidad. HideMail ofrece rendimiento nativo, inicio instantáneo y unos 20 MB de memoria privada en reposo.</p>
   </div>
   <p>
-    <a href="https://flectar.com">Sitio web</a> ·
-    <a href="https://github.com/flectar/mail/issues">Informar de un problema</a> ·
+    <a href="https://github.com/cuonghachitech-ctrl/HideMail">Sitio web</a> ·
+    <a href="https://github.com/cuonghachitech-ctrl/HideMail/issues">Informar de un problema</a> ·
     <a href="../../CONTRIBUTING.md">Contribuir</a>
   </p>
   <p>
-    <a href="../../LICENSE"><img src="https://img.shields.io/github/license/flectar/mail?style=flat&label=license&color=2563eb" alt="Licencia: AGPL-3.0"></a>
-    <a href="https://github.com/flectar/mail/releases"><img src="https://img.shields.io/github/downloads/flectar/mail/total?style=flat&label=downloads&color=16a34a" alt="Descargas de todas las versiones"></a>
-    <a href="https://github.com/flectar/mail/releases"><img src="https://img.shields.io/github/v/release/flectar/mail?display_name=tag&include_prereleases&sort=semver&style=flat&label=release&color=0ea5e9" alt="Última versión"></a>
-    <a href="https://translate.flectar.com/engage/flectar-mail/"><img src="https://translate.flectar.com/widget/flectar-mail/svg-badge.svg" alt="Estado de la traducción"></a>
-    <a href="https://discord.gg/Jk5TUhwdUx"><img src="https://img.shields.io/badge/chat-Discord-5865f2?style=flat&logo=discord&labelColor=white" alt="Chat en Discord"></a>
+    <a href="../../LICENSE"><img src="https://img.shields.io/github/license/cuonghachitech-ctrl/HideMail?style=flat&label=license&color=2563eb" alt="Licencia: AGPL-3.0"></a>
+    <a href="https://github.com/cuonghachitech-ctrl/HideMail/releases"><img src="https://img.shields.io/github/downloads/cuonghachitech-ctrl/HideMail/total?style=flat&label=downloads&color=16a34a" alt="Descargas de todas las versiones"></a>
+    <a href="https://github.com/cuonghachitech-ctrl/HideMail/releases"><img src="https://img.shields.io/github/v/release/cuonghachitech-ctrl/HideMail?display_name=tag&include_prereleases&sort=semver&style=flat&label=release&color=0ea5e9" alt="Última versión"></a>
+    <a href="https://github.com/cuonghachitech-ctrl/HideMail"><img src="https://github.com/cuonghachitech-ctrl/HideMail" alt="Estado de la traducción"></a>
   </p>
   <p>
     <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/language-Rust%201.95%2B-dea584?style=flat" alt="Lenguaje: Rust 1.95+"></a>
@@ -30,17 +29,22 @@
   </p>
 </div>
 
+> **HideMail is a fork of [Flectar Mail](https://github.com/flectar/mail).** It is
+> not produced, sponsored, or supported by Flectar. HideMail adds per-account
+> proxy isolation for people who manage several mailboxes. The original code is
+> licensed under the GNU AGPLv3, and so is this fork.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-light.png">
-  <img src="../../resources/screenshots/desktop-light.png" alt="Flectar Mail en macOS con la bandeja de entrada unificada y la vista de mensajes">
+  <img src="../../resources/screenshots/desktop-light.png" alt="HideMail en macOS con la bandeja de entrada unificada y la vista de mensajes">
 </picture>
 
-Flectar Mail es una aplicación nativa y ligera para tu correo, calendarios y
+HideMail es una aplicación nativa y ligera para tu correo, calendarios y
 contactos. Está diseñada para abrirse al instante, responder con fluidez y usar
 una fracción de la memoria de un cliente de correo típico basado en tecnologías web.
 
-## ❓ ¿Por qué Flectar Mail?
+## ❓ ¿Por qué HideMail?
 
 | Ventaja | Detalles |
 | --- | --- |
@@ -59,7 +63,7 @@ una fracción de la memoria de un cliente de correo típico basado en tecnologí
 
 | En reposo, mismo buzón | Memoria privada | Con código y bibliotecas (PSS) | Renderiza el correo con |
 | --- | ---: | ---: | --- |
-| **Flectar Mail** | **19,6 – 19,8 MiB** | **101,6 – 101,8 MiB** | Blitz |
+| **HideMail** | **19,6 – 19,8 MiB** | **101,6 – 101,8 MiB** | Blitz |
 | Geary 46 | 126,1 – 126,2 MiB (+540 %) | 309,6 – 311,4 MiB (+205 %) | WebKitGTK |
 | Evolution 3.56 | 191,0 – 192,2 MiB (+873 %) | 395,0 – 395,9 MiB (+289 %) | WebKitGTK |
 | Thunderbird 159 | 244,1 – 248,1 MiB (+1149 %) | 424,4 – 427,1 MiB (+318 %) | Gecko |
@@ -71,7 +75,7 @@ Mediciones realizadas en Linux con una cuenta IMAP (860 mensajes), la bandeja de
 entrada abierta y un boletín HTML en pantalla, 60 segundos después de abrir la
 aplicación y con el renderizador por CPU, que es el predeterminado. Cada rango
 abarca dos mediciones, y cada porcentaje indica cuánta más memoria usa una
-aplicación que Flectar Mail, comparando la media de esas mediciones. Se cuentan
+aplicación que HideMail, comparando la media de esas mediciones. Se cuentan
 todos los procesos que inicia cada aplicación. La memoria privada es lo que el
 Administrador de tareas de Windows muestra como **Memoria**. En Windows, con 7
 cuentas reales y unos 69.000 mensajes sin leer, el Administrador de tareas
@@ -82,7 +86,7 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
 
 | Cliente de correo | Interfaz | Renderiza el correo con | Plataformas |
 | --- | --- | --- | --- |
-| **Flectar Mail** | Aplicación nativa en Rust | Blitz, un renderizador HTML/CSS en Rust; sin WebView | Windows, macOS, Linux, Android, iOS (mediante sideloading) |
+| **HideMail** | Aplicación nativa en Rust | Blitz, un renderizador HTML/CSS en Rust; sin WebView | Windows, macOS, Linux, Android, iOS (mediante sideloading) |
 | Thunderbird | Aplicación de escritorio basada en Gecko | Gecko | Windows, macOS, Linux, Android |
 | Outlook para Windows | Aplicación de Windows con interfaz web | Microsoft Edge WebView2 | Windows |
 | Spark | Aplicación Electron | Chromium | macOS, Windows, iOS, Android |
@@ -119,14 +123,14 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-light.png">
-          <img src="../../resources/screenshots/desktop-light.png" alt="Vista completa de Flectar Mail en el escritorio" width="100%">
+          <img src="../../resources/screenshots/desktop-light.png" alt="Vista completa de HideMail en el escritorio" width="100%">
         </picture>
       </td>
       <td width="50%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-minimal-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-minimal-light.png">
-          <img src="../../resources/screenshots/desktop-minimal-light.png" alt="Vista minimalista de Flectar Mail en el escritorio" width="100%">
+          <img src="../../resources/screenshots/desktop-minimal-light.png" alt="Vista minimalista de HideMail en el escritorio" width="100%">
         </picture>
       </td>
     </tr>
@@ -149,21 +153,21 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-tabs-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-tabs-light.png">
-          <img src="../../resources/screenshots/desktop-tabs-light.png" alt="Flectar Mail con pestañas para varias conversaciones, el calendario, los contactos y los archivos" width="100%">
+          <img src="../../resources/screenshots/desktop-tabs-light.png" alt="HideMail con pestañas para varias conversaciones, el calendario, los contactos y los archivos" width="100%">
         </picture>
       </td>
       <td width="33.33%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-thread-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-thread-light.png">
-          <img src="../../resources/screenshots/desktop-thread-light.png" alt="Conversación de Flectar Mail con mensajes recibidos y respuestas" width="100%">
+          <img src="../../resources/screenshots/desktop-thread-light.png" alt="Conversación de HideMail con mensajes recibidos y respuestas" width="100%">
         </picture>
       </td>
       <td width="33.33%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-profiles-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-profiles-light.png">
-          <img src="../../resources/screenshots/desktop-profiles-light.png" alt="Bandeja de entrada unificada de Flectar Mail con indicadores de perfil morados y naranjas" width="100%">
+          <img src="../../resources/screenshots/desktop-profiles-light.png" alt="Bandeja de entrada unificada de HideMail con indicadores de perfil morados y naranjas" width="100%">
         </picture>
       </td>
     </tr>
@@ -187,28 +191,28 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-teal-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-teal-light.png">
-          <img src="../../resources/screenshots/desktop-teal-light.png" alt="Paleta verde azulada de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-teal-light.png" alt="Paleta verde azulada de HideMail" width="100%">
         </picture>
       </td>
       <td width="25%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-green-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-green-light.png">
-          <img src="../../resources/screenshots/desktop-green-light.png" alt="Paleta verde de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-green-light.png" alt="Paleta verde de HideMail" width="100%">
         </picture>
       </td>
       <td width="25%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-purple-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-purple-light.png">
-          <img src="../../resources/screenshots/desktop-purple-light.png" alt="Paleta morada de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-purple-light.png" alt="Paleta morada de HideMail" width="100%">
         </picture>
       </td>
       <td width="25%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-light.png">
-          <img src="../../resources/screenshots/desktop-light.png" alt="Paleta personalizada de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-light.png" alt="Paleta personalizada de HideMail" width="100%">
         </picture>
       </td>
     </tr>
@@ -228,14 +232,14 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/macos-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/macos-light.png">
-          <img src="../../resources/screenshots/frameless/macos-light.png" alt="Ventana sin marco de Flectar Mail en macOS" width="100%">
+          <img src="../../resources/screenshots/frameless/macos-light.png" alt="Ventana sin marco de HideMail en macOS" width="100%">
         </picture>
       </td>
       <td width="50%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/windows-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/windows-light.png">
-          <img src="../../resources/screenshots/frameless/windows-light.png" alt="Ventana sin marco de Flectar Mail en Windows" width="100%">
+          <img src="../../resources/screenshots/frameless/windows-light.png" alt="Ventana sin marco de HideMail en Windows" width="100%">
         </picture>
       </td>
     </tr>
@@ -248,14 +252,14 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-gnome-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-gnome-light.png">
-          <img src="../../resources/screenshots/frameless/linux-gnome-light.png" alt="Ventana sin marco de Flectar Mail en GNOME" width="100%">
+          <img src="../../resources/screenshots/frameless/linux-gnome-light.png" alt="Ventana sin marco de HideMail en GNOME" width="100%">
         </picture>
       </td>
       <td width="50%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/frameless/linux-kde-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/frameless/linux-kde-light.png">
-          <img src="../../resources/screenshots/frameless/linux-kde-light.png" alt="Ventana sin marco de Flectar Mail en KDE Plasma" width="100%">
+          <img src="../../resources/screenshots/frameless/linux-kde-light.png" alt="Ventana sin marco de HideMail en KDE Plasma" width="100%">
         </picture>
       </td>
     </tr>
@@ -278,21 +282,21 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-calendar-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-calendar-light.png">
-          <img src="../../resources/screenshots/desktop-calendar-light.png" alt="Calendario de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-calendar-light.png" alt="Calendario de HideMail" width="100%">
         </picture>
       </td>
       <td width="33.33%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-contacts-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-contacts-light.png">
-          <img src="../../resources/screenshots/desktop-contacts-light.png" alt="Contactos de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-contacts-light.png" alt="Contactos de HideMail" width="100%">
         </picture>
       </td>
       <td width="33.33%">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="../../resources/screenshots/desktop-files-dark.png">
           <source media="(prefers-color-scheme: light)" srcset="../../resources/screenshots/desktop-files-light.png">
-          <img src="../../resources/screenshots/desktop-files-light.png" alt="Archivos de Flectar Mail" width="100%">
+          <img src="../../resources/screenshots/desktop-files-light.png" alt="Archivos de HideMail" width="100%">
         </picture>
       </td>
     </tr>
@@ -303,34 +307,34 @@ sistema. Consulta [cómo lo medimos y cómo comprobarlo por tu cuenta](../perfor
 
 | Claro | Oscuro |
 | --- | --- |
-| ![Bandeja de entrada móvil de Flectar Mail en modo claro](../../resources/screenshots/mobile-light.png) | ![Bandeja de entrada móvil de Flectar Mail en modo oscuro](../../resources/screenshots/mobile-dark.png) |
+| ![Bandeja de entrada móvil de HideMail en modo claro](../../resources/screenshots/mobile-light.png) | ![Bandeja de entrada móvil de HideMail en modo oscuro](../../resources/screenshots/mobile-dark.png) |
 
 ## 🧪 Renderizado HTML experimental
 
 > [!WARNING]
 > El renderizado de correo HTML es actualmente la parte más experimental de
-> Flectar Mail. Algunos mensajes, especialmente los que contienen marcado y CSS
+> HideMail. Algunos mensajes, especialmente los que contienen marcado y CSS
 > complejos o poco habituales, pueden no mostrarse correctamente todavía.
 
-Flectar Mail renderiza el correo con [Blitz](https://github.com/DioxusLabs/blitz),
+HideMail renderiza el correo con [Blitz](https://github.com/DioxusLabs/blitz),
 un renderizador HTML/CSS en Rust del equipo de Dioxus, en lugar de integrar un
 navegador o una WebView. Si un mensaje se muestra de forma incorrecta,
-[informa del problema](https://github.com/flectar/mail/issues). Más información
+[informa del problema](https://github.com/cuonghachitech-ctrl/HideMail/issues). Más información
 sobre [el renderizador y las opciones de CPU y GPU](../features.md#html-rendering).
 
-## 📥 Consigue Flectar Mail
+## 📥 Consigue HideMail
 
-Flectar Mail está en desarrollo y todavía no es estable. Las versiones de prueba
-se publican en [GitHub Releases](https://github.com/flectar/mail/releases).
+HideMail está en desarrollo y todavía no es estable. Las versiones de prueba
+se publican en [GitHub Releases](https://github.com/cuonghachitech-ctrl/HideMail/releases).
 
 > [!WARNING]
 > **La verificación OAuth de Google requiere una evaluación de seguridad CASA
-> anual.** Flectar es un proyecto comunitario de código abierto, por lo que
+> anual.** HideMail es un proyecto comunitario de código abierto, por lo que
 > completar esta evaluación depende del apoyo de patrocinadores. Hasta que la
 > verificación necesaria esté financiada y completada, no será posible publicar
 > una versión estable con OAuth de Gmail configurado por defecto. Si quieres
 > ayudar a ofrecer el inicio de sesión integrado de Gmail,
-> [patrocina Flectar](https://github.com/sponsors/flectar).
+> [patrocina HideMail](https://github.com/cuonghachitech-ctrl/HideMail).
 
 | Plataforma | Descarga | Notas |
 | --- | --- | --- |
@@ -349,26 +353,25 @@ aplicación de Google o Microsoft, o conecta una cuenta IMAP, POP3 o JMAP.
 La [guía de instalación](../install.md) explica los comandos de instalación, el
 llavero y el portal del escritorio en Linux, las notas sobre Flatpak y RPM, cómo
 verificar las descargas, la firma de Android, la instalación en iOS y cómo
-compilar desde el código fuente con `cargo run --bin flectar-mail`.
+compilar desde el código fuente con `cargo run --bin hidemail`.
 
 ## 🤝 Participa
 
 | Tema | Detalles |
 | --- | --- |
-| 🌍 **Traducir** | Traduce la aplicación, mejora una traducción o revisa textos traducidos en [Weblate](https://translate.flectar.com/), sin necesidad de saber programar ni de tener experiencia con GitHub. Las traducciones llegan a este repositorio como solicitudes de cambios, con reconocimiento en GitHub para quienes contribuyen. Las traducciones del README se mantienen aquí; consulta la [guía para contribuir traducciones](../../CONTRIBUTING.md#translations). |
+| 🌍 **Traducir** | Traduce la aplicación, mejora una traducción o revisa textos traducidos en [Weblate](https://github.com/cuonghachitech-ctrl/HideMail), sin necesidad de saber programar ni de tener experiencia con GitHub. Las traducciones llegan a este repositorio como solicitudes de cambios, con reconocimiento en GitHub para quienes contribuyen. Las traducciones del README se mantienen aquí; consulta la [guía para contribuir traducciones](../../CONTRIBUTING.md#translations). |
 | ♿ **Accesibilidad** | Navegación con teclado, temas claros y oscuros y diseños flexibles; seguimos trabajando en la accesibilidad. [ACCESSIBILITY.md](../../ACCESSIBILITY.md) explica las funciones actuales, las limitaciones de las pruebas y cómo informar de una barrera de accesibilidad. |
 | 🔒 **Seguridad** | Informa de las vulnerabilidades de forma privada como se indica en [SECURITY.md](../../SECURITY.md) y no publiques sus detalles en informes de problemas públicos. |
 | 🌐 **Código abierto** | Una única aplicación de código abierto, sin una edición comunitaria separada, distribuida bajo la [Licencia Pública General Affero de GNU v3](../../LICENSE). La [descripción de las licencias](../../LICENSING.md) recoge los detalles prácticos. |
 | 🛠️ **Contribuir** | [CONTRIBUTING.md](../../CONTRIBUTING.md) explica cómo ayudar a dar forma al proyecto. |
-| 💬 **Chat** | Haz preguntas, comparte ideas y conversa con el equipo de desarrollo y la comunidad en [Discord](https://discord.gg/Jk5TUhwdUx). |
 
 ## 🫡 Agradecimientos
 
-Flectar Mail es posible gracias al trabajo de estos proyectos y de quienes
+HideMail es posible gracias al trabajo de estos proyectos y de quienes
 contribuyen a ellos:
 
 - [Slint](https://slint.dev/), el conjunto de herramientas de interfaz nativa
-  que da vida a la interfaz de Flectar Mail.
+  que da vida a la interfaz de HideMail.
 - [Blitz](https://github.com/DioxusLabs/blitz), el renderizador HTML/CSS en Rust
   del equipo de Dioxus que permite leer los mensajes de correo.
 

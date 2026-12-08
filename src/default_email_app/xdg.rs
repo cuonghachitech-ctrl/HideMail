@@ -11,7 +11,7 @@ use std::{
 
 const MIME_TYPE: &str = "x-scheme-handler/mailto";
 /// The desktop entry the packages and the AppImage's `--integrate` install.
-const DESKTOP_ID: &str = "com.flectar.mail.desktop";
+const DESKTOP_ID: &str = "com.hachitech.hidemail.desktop";
 const DEFAULTS: &str = "Default Applications";
 const ADDED: &str = "Added Associations";
 const CACHE: &str = "MIME Cache";
@@ -230,7 +230,7 @@ impl Dirs {
         let id = self.own_desktop_id().ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::NotFound,
-                "Flectar Mail is not in the applications menu",
+                "HideMail is not in the applications menu",
             )
         })?;
         let user = &self.config[0];
@@ -435,7 +435,7 @@ mod tests {
 
     /// The entry this release installs, which opens mail links.
     const ENTRY: &str =
-        "[Desktop Entry]\nExec=flectar-mail %U\nMimeType=x-scheme-handler/mailto;\n";
+        "[Desktop Entry]\nExec=hidemail %U\nMimeType=x-scheme-handler/mailto;\n";
 
     struct Fixture {
         _root: tempfile::TempDir,
@@ -476,16 +476,16 @@ mod tests {
             "# mine\n[Default Applications]\ntext/html=firefox.desktop\n\n[Added Associations]\nx-scheme-handler/mailto = thunderbird.desktop;\n",
         );
         assert_eq!(list.get(ADDED, MIME_TYPE), Some("thunderbird.desktop;"));
-        list.set(DEFAULTS, MIME_TYPE, "com.flectar.mail.desktop;");
+        list.set(DEFAULTS, MIME_TYPE, "com.hachitech.hidemail.desktop;");
         list.set(
             ADDED,
             MIME_TYPE,
-            "com.flectar.mail.desktop;thunderbird.desktop;",
+            "com.hachitech.hidemail.desktop;thunderbird.desktop;",
         );
         list.set("Removed Associations", "text/plain", "x.desktop;");
         assert_eq!(
             list.text(),
-            "# mine\n[Default Applications]\ntext/html=firefox.desktop\nx-scheme-handler/mailto=com.flectar.mail.desktop;\n\n[Added Associations]\nx-scheme-handler/mailto=com.flectar.mail.desktop;thunderbird.desktop;\n\n[Removed Associations]\ntext/plain=x.desktop;\n"
+            "# mine\n[Default Applications]\ntext/html=firefox.desktop\nx-scheme-handler/mailto=com.hachitech.hidemail.desktop;\n\n[Added Associations]\nx-scheme-handler/mailto=com.hachitech.hidemail.desktop;thunderbird.desktop;\n\n[Removed Associations]\ntext/plain=x.desktop;\n"
         );
         list.remove(DEFAULTS, MIME_TYPE);
         assert_eq!(list.get(DEFAULTS, MIME_TYPE), None);
@@ -519,7 +519,7 @@ mod tests {
         // The user's choice wins, and the desktop's own list over it.
         fixture.write(
             &dirs.config[0].join("mimeapps.list"),
-            "[Default Applications]\nx-scheme-handler/mailto=com.flectar.mail.desktop;\n",
+            "[Default Applications]\nx-scheme-handler/mailto=com.hachitech.hidemail.desktop;\n",
         );
         assert_eq!(dirs.default_handler().as_deref(), Some(DESKTOP_ID));
         fixture.write(
@@ -530,7 +530,7 @@ mod tests {
     }
 
     #[test]
-    fn choosing_flectar_mail_writes_the_users_list() {
+    fn choosing_hidemail_writes_the_users_list() {
         let fixture = Fixture::new(&["kde"]);
         let dirs = &fixture.dirs;
         fixture.install(1, "org.kde.kmail2.desktop", "[Desktop Entry]\n");
@@ -538,7 +538,7 @@ mod tests {
         let user = dirs.config[0].join("mimeapps.list");
         fixture.write(
             &user,
-            "[Added Associations]\nx-scheme-handler/mailto=org.kde.kmail2.desktop;com.flectar.mail.desktop;\n",
+            "[Added Associations]\nx-scheme-handler/mailto=org.kde.kmail2.desktop;com.hachitech.hidemail.desktop;\n",
         );
         let desktop = dirs.config[0].join("kde-mimeapps.list");
         fixture.write(
@@ -554,7 +554,7 @@ mod tests {
         assert_eq!(dirs.default_handler().as_deref(), Some(DESKTOP_ID));
         assert_eq!(
             fs::read_to_string(&user).unwrap(),
-            "[Added Associations]\nx-scheme-handler/mailto=com.flectar.mail.desktop;org.kde.kmail2.desktop;\n\n[Default Applications]\nx-scheme-handler/mailto=com.flectar.mail.desktop;\n"
+            "[Added Associations]\nx-scheme-handler/mailto=com.hachitech.hidemail.desktop;org.kde.kmail2.desktop;\n\n[Default Applications]\nx-scheme-handler/mailto=com.hachitech.hidemail.desktop;\n"
         );
         assert_eq!(
             fs::read_to_string(&desktop).unwrap(),
@@ -581,7 +581,7 @@ mod tests {
         assert!(
             fs::read_to_string(dotfiles)
                 .unwrap()
-                .contains("x-scheme-handler/mailto=com.flectar.mail.desktop;")
+                .contains("x-scheme-handler/mailto=com.hachitech.hidemail.desktop;")
         );
     }
 
@@ -591,11 +591,11 @@ mod tests {
         assert_eq!(fixture.dirs.own_desktop_id(), None);
         assert!(fixture.dirs.set_default().is_err());
 
-        fixture.dirs.program = Some(PathBuf::from("/home/me/Apps/Flectar \"Mail\".AppImage"));
+        fixture.dirs.program = Some(PathBuf::from("/home/me/Apps/HideMail \"Mail\".AppImage"));
         fixture.install(
             0,
-            "appimagekit_0123-Flectar_Mail.desktop",
-            "[Desktop Entry]\nExec=\"/home/me/Apps/Flectar \\\"Mail\\\".AppImage\" %U\nMimeType=x-scheme-handler/mailto;\n",
+            "appimagekit_0123-HideMail_Mail.desktop",
+            "[Desktop Entry]\nExec=\"/home/me/Apps/HideMail \\\"Mail\\\".AppImage\" %U\nMimeType=x-scheme-handler/mailto;\n",
         );
         fixture.install(
             0,
@@ -604,7 +604,7 @@ mod tests {
         );
         assert_eq!(
             fixture.dirs.own_desktop_id().as_deref(),
-            Some("appimagekit_0123-Flectar_Mail.desktop")
+            Some("appimagekit_0123-HideMail_Mail.desktop")
         );
         // The entry the packages install is preferred when there is one.
         fixture.install(1, DESKTOP_ID, ENTRY);
@@ -616,14 +616,14 @@ mod tests {
         let mut fixture = Fixture::new(&[]);
         let bin = fixture._root.path().join("opt/bin");
         fs::create_dir_all(&bin).unwrap();
-        let executable = bin.join("flectar-mail");
+        let executable = bin.join("hidemail");
         fs::write(&executable, "").unwrap();
-        let link = fixture._root.path().join("flectar-mail-dev");
+        let link = fixture._root.path().join("hidemail-dev");
         std::os::unix::fs::symlink(&executable, &link).unwrap();
         fixture.dirs.program = Some(executable);
         fixture.install(
             0,
-            "flectar-mail-dev.desktop",
+            "hidemail-dev.desktop",
             &format!(
                 "[Desktop Entry]\nExec={} %U\nMimeType=x-scheme-handler/mailto;\n",
                 link.display()
@@ -631,7 +631,7 @@ mod tests {
         );
         assert_eq!(
             fixture.dirs.own_desktop_id().as_deref(),
-            Some("flectar-mail-dev.desktop")
+            Some("hidemail-dev.desktop")
         );
     }
 
@@ -641,7 +641,7 @@ mod tests {
         let mut fixture = Fixture::new(&[]);
         let root = fixture._root.path().to_owned();
         let command = |directory: &str, mode: u32| {
-            let path = root.join(directory).join("flectar-mail");
+            let path = root.join(directory).join("hidemail");
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, "").unwrap();
             fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
@@ -654,12 +654,12 @@ mod tests {
         fixture.dirs.search = vec![root.join("docs"), own.parent().unwrap().to_owned()];
         fixture.install(
             0,
-            "flectar-mail.desktop",
-            "[Desktop Entry]\nExec=flectar-mail %U\nMimeType=x-scheme-handler/mailto;\n",
+            "hidemail.desktop",
+            "[Desktop Entry]\nExec=hidemail %U\nMimeType=x-scheme-handler/mailto;\n",
         );
         assert_eq!(
             fixture.dirs.own_desktop_id().as_deref(),
-            Some("flectar-mail.desktop")
+            Some("hidemail.desktop")
         );
 
         // The name starts whichever copy comes first on the path.
@@ -671,8 +671,8 @@ mod tests {
         fixture.dirs.search.clear();
         fixture.install(
             0,
-            "flectar-mail.desktop",
-            "[Desktop Entry]\nExec=bin/flectar-mail %U\nMimeType=x-scheme-handler/mailto;\n",
+            "hidemail.desktop",
+            "[Desktop Entry]\nExec=bin/hidemail %U\nMimeType=x-scheme-handler/mailto;\n",
         );
         assert_eq!(fixture.dirs.own_desktop_id(), None);
     }
@@ -684,7 +684,7 @@ mod tests {
         fixture.install(
             0,
             DESKTOP_ID,
-            "[Desktop Entry]\nExec=\"/home/me/Applications/flectar-mail.AppImage\"\n",
+            "[Desktop Entry]\nExec=\"/home/me/Applications/hidemail.AppImage\"\n",
         );
         fixture.install(1, DESKTOP_ID, ENTRY);
         assert_eq!(
@@ -696,7 +696,7 @@ mod tests {
         fixture.install(
             0,
             DESKTOP_ID,
-            "[Desktop Entry]\nExec=flectar-mail %U\nMimeType=text/html;\n",
+            "[Desktop Entry]\nExec=hidemail %U\nMimeType=text/html;\n",
         );
         assert_eq!(fixture.dirs.own_desktop_id(), None);
         fixture.install(0, DESKTOP_ID, ENTRY);
@@ -727,8 +727,8 @@ mod tests {
     #[test]
     fn exec_programs_are_unquoted() {
         assert_eq!(
-            exec_program("flectar-mail %U").as_deref(),
-            Some("flectar-mail")
+            exec_program("hidemail %U").as_deref(),
+            Some("hidemail")
         );
         assert_eq!(
             exec_program("\"/a b/c\\\\d\" %U").as_deref(),

@@ -46,7 +46,7 @@ mod observability {
     }
 
     fn write_log(priority: std::ffi::c_int, message: &str) {
-        static TAG: &[u8] = b"flectar-mail\0";
+        static TAG: &[u8] = b"hidemail\0";
         let Ok(message) = CString::new(message) else {
             return;
         };
@@ -114,7 +114,7 @@ fn android_main(app: slint::android::AndroidApp) {
     // A copy Google Play installed sells nothing through the website. Not
     // knowing, it does, as the APKs on GitHub do.
     match store::installed_by_play(&app) {
-        Ok(play) => flectar_mail::platform::installed_by_play(play),
+        Ok(play) => hidemail::platform::installed_by_play(play),
         Err(error) => tracing::warn!(%error, "could not tell which store installed the app"),
     }
     trust::install_for_window(&app).expect("failed to set up Android's certificate checks");
@@ -136,7 +136,7 @@ fn android_main(app: slint::android::AndroidApp) {
     }
     // A store opened for a background check closes before the window opens
     // its own: two would sync the same accounts.
-    flectar_mail::window_starting();
+    hidemail::window_starting();
     let notifications =
         notifications::window_host(&app).expect("failed to initialize Android notifications");
     let credential_store = credentials::AndroidCredentialStore::new(&app, &internal)
@@ -153,14 +153,14 @@ fn android_main(app: slint::android::AndroidApp) {
     }
     let documents =
         documents::AndroidDocuments::new(&app).expect("failed to initialize document access");
-    let mut platform = flectar_mail::PlatformContext::app_private(
+    let mut platform = hidemail::PlatformContext::app_private(
         internal.clone(),
         cache_dir,
         documents,
         std::sync::Arc::new(credential_store),
         oauth_redirects,
     );
-    let host: std::sync::Arc<dyn flectar_mail::NotificationHost> = notifications.clone();
+    let host: std::sync::Arc<dyn hidemail::NotificationHost> = notifications.clone();
     platform.notifications = Some(host);
     match spelling::AndroidSpelling::new(&app) {
         Ok(spelling) => platform.spelling = Some(std::sync::Arc::new(spelling)),
@@ -168,13 +168,13 @@ fn android_main(app: slint::android::AndroidApp) {
     }
     platform.qr_scanner = Some(std::sync::Arc::new(qr_scanner::AndroidQrScanner::new(&app)));
     slint::android::init(app).expect("failed to initialize Slint's Android backend");
-    flectar_mail::run(platform).expect("Flectar Mail terminated with an error");
+    hidemail::run(platform).expect("HideMail terminated with an error");
     // Work that outlives the activity, such as a check for new mail, asks
     // for tokens through the Application from now on, and can't ask for
     // permission.
     oauth::AndroidOAuthBroker::activity_ended();
     notifications.set_activity(None);
-    flectar_mail::window_ended();
+    hidemail::window_ended();
 }
 #[cfg(target_os = "android")]
 mod credentials;

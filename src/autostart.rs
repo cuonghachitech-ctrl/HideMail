@@ -1,4 +1,4 @@
-//! Start Flectar Mail when the user signs in.
+//! Start HideMail when the user signs in.
 //!
 //! The operating system's startup list is the source of truth. Users can also
 //! remove or disable the entry from their desktop settings, Task Manager or
@@ -105,7 +105,7 @@ fn launch_executable() -> io::Result<PathBuf> {
         .any(|component| component.as_os_str() == "AppTranslocation")
     {
         return Err(io::Error::other(
-            "move Flectar Mail to the Applications folder first",
+            "move HideMail to the Applications folder first",
         ));
     }
     Ok(executable)
@@ -136,9 +136,9 @@ mod xdg {
         path::{Path, PathBuf},
     };
 
-    const FILE_NAME: &str = "com.flectar.mail.desktop";
+    const FILE_NAME: &str = "com.hachitech.hidemail.desktop";
     /// Records the launched executable without parsing the quoted `Exec` line.
-    const EXECUTABLE_KEY: &str = "X-Flectar-Executable";
+    const EXECUTABLE_KEY: &str = "X-HideMail-Executable";
 
     fn entry_path() -> io::Result<PathBuf> {
         let config = std::env::var_os("XDG_CONFIG_HOME")
@@ -217,9 +217,9 @@ mod xdg {
         let contents = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
-             Name=Flectar Mail\n\
-             Comment=Start Flectar Mail when you sign in\n\
-             Icon=com.flectar.mail\n\
+             Name=HideMail\n\
+             Comment=Start HideMail when you sign in\n\
+             Icon=com.hachitech.hidemail\n\
              TryExec={try_exec}\n\
              Exec={exec} {BACKGROUND_ARGUMENT}\n\
              Terminal=false\n\
@@ -306,14 +306,14 @@ mod xdg {
         fn entry_round_trips_paths_that_need_quoting() {
             let directory = tempfile::tempdir().unwrap();
             let path = directory.path().join("autostart").join(FILE_NAME);
-            let executable = Path::new("/home/a b/50% \"$HOME\"\\Flectar.AppImage");
+            let executable = Path::new("/home/a b/50% \"$HOME\"\\HideMail.AppImage");
 
             assert_eq!(read_from(&path).unwrap(), None);
             write_to(&path, executable).unwrap();
 
             let contents = std::fs::read_to_string(&path).unwrap();
             assert!(contents.contains(
-                "Exec=\"/home/a b/50%% \\\\\"\\\\$HOME\\\\\"\\\\\\\\Flectar.AppImage\" --background\n"
+                "Exec=\"/home/a b/50%% \\\\\"\\\\$HOME\\\\\"\\\\\\\\HideMail.AppImage\" --background\n"
             ));
             assert_eq!(
                 read_from(&path).unwrap(),
@@ -335,7 +335,7 @@ mod xdg {
             for disabled in ["Hidden=true", "X-GNOME-Autostart-enabled=false"] {
                 std::fs::write(
                     &path,
-                    format!("[Desktop Entry]\nExec=flectar-mail\n{disabled}\n"),
+                    format!("[Desktop Entry]\nExec=hidemail\n{disabled}\n"),
                 )
                 .unwrap();
                 let entry = read_from(&path).unwrap().unwrap();
@@ -346,7 +346,7 @@ mod xdg {
             // Keys outside the main group do not describe the entry.
             std::fs::write(
                 &path,
-                "[Desktop Entry]\nExec=flectar-mail\n[Desktop Action x]\nHidden=true\n",
+                "[Desktop Entry]\nExec=hidemail\n[Desktop Action x]\nHidden=true\n",
             )
             .unwrap();
             assert!(read_from(&path).unwrap().unwrap().enabled);
@@ -421,7 +421,7 @@ mod startup_task {
 
     fn task() -> io::Result<StartupTask> {
         // The TaskId that the Store package manifest declares.
-        Ok(StartupTask::GetAsync(h!("FlectarMailStartup"))?.join()?)
+        Ok(StartupTask::GetAsync(h!("HideMailStartup"))?.join()?)
     }
 
     pub(super) fn read() -> io::Result<Entry> {
@@ -509,7 +509,7 @@ mod registry {
     const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
     const APPROVED_KEY: &str =
         r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    const VALUE_NAME: &str = "Flectar Mail";
+    const VALUE_NAME: &str = "HideMail";
 
     pub(super) fn read() -> io::Result<Option<Entry>> {
         let Some(command) = get_value(RUN_KEY, RRF_RT_REG_SZ)? else {
@@ -645,7 +645,7 @@ mod registry {
 
         #[test]
         fn command_line_round_trips_the_executable() {
-            let executable = Path::new(r"C:\Users\A B\AppData\Local\Programs\Flectar Mail\flectar-mail.exe");
+            let executable = Path::new(r"C:\Users\A B\AppData\Local\Programs\HideMail\hidemail.exe");
             let command = command_line(executable);
             assert_eq!(
                 command.to_str().unwrap(),
@@ -656,8 +656,8 @@ mod registry {
                 Some(executable)
             );
             assert_eq!(
-                command_executable(r"C:\flectar.exe --background").as_deref(),
-                Some(Path::new(r"C:\flectar.exe"))
+                command_executable(r"C:\hidemail.exe --background").as_deref(),
+                Some(Path::new(r"C:\hidemail.exe"))
             );
             assert_eq!(command_executable("\"unterminated"), None);
         }
@@ -668,10 +668,10 @@ mod registry {
 use login_item as imp;
 
 /// A launch agent inside the application bundle, registered through
-/// `SMAppService`. macOS lists it under Login Items attributed to Flectar
+/// `SMAppService`. macOS lists it under Login Items attributed to HideMail
 /// Mail, may ask the user to approve it, and reports when the user turns it
 /// off there. `scripts/package-macos.sh` installs
-/// `platform/macos/com.flectar.mail.login.plist` into
+/// `platform/macos/com.hachitech.hidemail.login.plist` into
 /// `Contents/Library/LaunchAgents`, so it can only be registered from a
 /// bundle.
 #[cfg(target_os = "macos")]
@@ -682,7 +682,7 @@ mod login_item {
     use objc2_service_management::{SMAppService, SMAppServiceStatus};
     use std::{io, path::Path};
 
-    const AGENT: &str = "com.flectar.mail.login.plist";
+    const AGENT: &str = "com.hachitech.hidemail.login.plist";
 
     fn service() -> Retained<SMAppService> {
         // SAFETY: the name refers to a property list in the bundle's
@@ -776,7 +776,7 @@ mod portal {
         sync::{Mutex, PoisonError},
     };
 
-    const SIGN_IN_REASON: &str = "Start Flectar Mail when you sign in";
+    const SIGN_IN_REASON: &str = "Start HideMail when you sign in";
     const BACKGROUND_REASON: &str = "Check for new mail while the window is closed";
 
     /// Every request also rewrites the sign-in entry from the record, so one
@@ -784,7 +784,7 @@ mod portal {
     static REQUESTS: Mutex<()> = Mutex::new(());
 
     fn record() -> io::Result<PathBuf> {
-        let paths = flectar_mail_core::config::Paths::default_dirs()
+        let paths = hidemail_core::config::Paths::default_dirs()
             .map_err(|error| io::Error::other(error.to_string()))?;
         Ok(paths.data_dir.join("launch-at-login"))
     }
@@ -807,7 +807,7 @@ mod portal {
         let request = Background::request()
             .reason(reason)
             .auto_start(auto_start)
-            .command(["flectar-mail", BACKGROUND_ARGUMENT])
+            .command(["hidemail", BACKGROUND_ARGUMENT])
             .dbus_activatable(false);
         let response =
             tokio::runtime::Handle::current().block_on(async { request.send().await?.response() });

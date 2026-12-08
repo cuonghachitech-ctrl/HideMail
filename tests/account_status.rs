@@ -27,8 +27,8 @@ slint::slint! {
         in-out property <int> settings;
         SidebarSectionHeader {
             width: parent.width;
-            label: "Flectar Support";
-            detail: "support@flectar.com";
+            label: "HideMail Support";
+            detail: "support@example.com";
             account-menu: true;
             status: {
                 problem: root.problem,

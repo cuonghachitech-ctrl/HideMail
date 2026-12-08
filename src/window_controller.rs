@@ -6,7 +6,7 @@
 //! composition root independent of platform window policy.
 
 use super::*;
-use crate::tray_ui::FlectarTray;
+use crate::tray_ui::HideMailTray;
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -48,11 +48,11 @@ struct Lifecycle {
 pub(super) fn create_and_register_window_lifecycle(
     app: &AppWindow,
     runtime: &tokio::runtime::Handle,
-) -> Result<Option<FlectarTray>, slint::PlatformError> {
+) -> Result<Option<HideMailTray>, slint::PlatformError> {
     #[cfg(not(any(mobile, feature = "flatpak")))]
-    let tray = Some(FlectarTray::new()?);
+    let tray = Some(HideMailTray::new()?);
     #[cfg(any(mobile, feature = "flatpak"))]
-    let tray: Option<FlectarTray> = None;
+    let tray: Option<HideMailTray> = None;
 
     #[cfg(mobile)]
     {
@@ -711,20 +711,20 @@ impl TrayChoice {
     fn saved(self, next: TrayPreferences) -> UiMessage {
         match self {
             Self::Icon if next.show_icon => {
-                UiMessage::plain("Flectar Mail will show its icon in the system tray.")
+                UiMessage::plain("HideMail will show its icon in the system tray.")
             }
             Self::Icon => {
-                UiMessage::plain("Flectar Mail will no longer show its icon in the system tray.")
+                UiMessage::plain("HideMail will no longer show its icon in the system tray.")
             }
             Self::CloseToTray => close_behavior_saved(next.close_to_tray),
             Self::StartMinimized if !next.start_minimized => {
-                UiMessage::plain("Flectar Mail will open its window when you sign in.")
+                UiMessage::plain("HideMail will open its window when you sign in.")
             }
             Self::StartMinimized if cfg!(feature = "flatpak") => {
-                UiMessage::plain("Flectar Mail will start in the background when you sign in.")
+                UiMessage::plain("HideMail will start in the background when you sign in.")
             }
             Self::StartMinimized => {
-                UiMessage::plain("Flectar Mail will start in the system tray when you sign in.")
+                UiMessage::plain("HideMail will start in the system tray when you sign in.")
             }
         }
     }
@@ -747,7 +747,7 @@ async fn background_refusal() -> Option<UiMessage> {
     match tokio::task::spawn_blocking(crate::autostart::allow_background).await {
         Ok(Ok(true)) => None,
         Ok(Ok(false)) => Some(UiMessage::plain(
-            "Your desktop did not allow Flectar Mail to run in the background.",
+            "Your desktop did not allow HideMail to run in the background.",
         )),
         Ok(Err(error)) => Some(UiMessage::detail(
             "Could not save close behavior: {}",
@@ -763,11 +763,11 @@ async fn background_refusal() -> Option<UiMessage> {
 /// What closing the window does now.
 fn close_behavior_saved(enabled: bool) -> UiMessage {
     if !enabled {
-        UiMessage::plain("Closing the window will now quit Flectar Mail.")
+        UiMessage::plain("Closing the window will now quit HideMail.")
     } else if cfg!(feature = "flatpak") {
-        UiMessage::plain("Closing the window will now keep Flectar Mail running in the background.")
+        UiMessage::plain("Closing the window will now keep HideMail running in the background.")
     } else {
-        UiMessage::plain("Closing the window will now keep Flectar Mail in the tray.")
+        UiMessage::plain("Closing the window will now keep HideMail in the tray.")
     }
 }
 
@@ -857,16 +857,16 @@ impl LaunchAtLogin {
                 app.set_launch_at_login(actual);
                 app.set_sync_status(match result {
                     Ok(Applied::Done) if enabled => {
-                        UiMessage::plain("Flectar Mail will start when you sign in.")
+                        UiMessage::plain("HideMail will start when you sign in.")
                     }
                     Ok(Applied::Done) => {
-                        UiMessage::plain("Flectar Mail will no longer start when you sign in.")
+                        UiMessage::plain("HideMail will no longer start when you sign in.")
                     }
                     Ok(Applied::NeedsApproval) if cfg!(target_os = "windows") => UiMessage::plain(
-                        "Turn on Flectar Mail under Startup apps in Windows Settings to finish.",
+                        "Turn on HideMail under Startup apps in Windows Settings to finish.",
                     ),
                     Ok(Applied::NeedsApproval) => UiMessage::plain(
-                        "Allow Flectar Mail under Login Items in System Settings to finish.",
+                        "Allow HideMail under Login Items in System Settings to finish.",
                     ),
                     Err(error) => UiMessage::detail("Could not change startup behavior: {}", error),
                 });
@@ -936,7 +936,7 @@ mod tests {
 
     #[test]
     fn saved_choices_show_the_icon_that_brings_the_window_back() {
-        use flectar_mail_core::models::Settings;
+        use hidemail_core::models::Settings;
         let saved = |show_tray_icon, close_to_tray, start_minimized| {
             TrayPreferences::saved(&Settings {
                 show_tray_icon,

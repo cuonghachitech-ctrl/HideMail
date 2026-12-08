@@ -5,7 +5,7 @@ use super::*;
 
 /// The reader showing `html` as it comes from the core's sanitizer.
 fn renderer(html: &str) -> GpuEmailRenderer {
-    let html = flectar_mail_core::mime::sanitize_html(html);
+    let html = hidemail_core::mime::sanitize_html(html);
     let mut renderer = GpuEmailRenderer::default();
     renderer.set_email(prepare_email_html(&html).expect("email should parse"));
     renderer

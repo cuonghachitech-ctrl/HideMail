@@ -18,9 +18,9 @@ SCRIPTS = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("oauth", SCRIPTS / "verify-android-oauth.py")
 oauth = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(oauth)
-GOOGLE = "FLECTAR_GOOGLE_ANDROID_CLIENT_ID"
-MICROSOFT = "FLECTAR_MICROSOFT_ANDROID_CLIENT_ID"
-REDIRECT = "FLECTAR_MICROSOFT_ANDROID_REDIRECT_URI"
+GOOGLE = "HIDEMAIL_GOOGLE_ANDROID_CLIENT_ID"
+MICROSOFT = "HIDEMAIL_MICROSOFT_ANDROID_CLIENT_ID"
+REDIRECT = "HIDEMAIL_MICROSOFT_ANDROID_REDIRECT_URI"
 VALID = {
     GOOGLE: "123456789-fixture.apps.googleusercontent.com",
     MICROSOFT: "abcdef01-2345-4678-9abc-def012345678",
@@ -31,7 +31,7 @@ APP_CERTIFICATE_PEM = (
     + base64.encodebytes(APP_CERTIFICATE).decode()
     + "-----END CERTIFICATE-----\n"
 )
-APP_REDIRECT = "msauth://com.flectar.mail/" + urllib.parse.quote(
+APP_REDIRECT = "msauth://com.hachitech.hidemail/" + urllib.parse.quote(
     base64.b64encode(hashlib.sha1(APP_CERTIFICATE).digest()).decode(), safe=""
 )
 
@@ -108,7 +108,7 @@ class AndroidOAuthTests(unittest.TestCase):
                 "#!/usr/bin/env python3\nimport pathlib, sys\n"
                 "assert sys.argv[1] in ('-exportcert', '-certreq')\n"
                 "assert sys.argv[2] == '-keystore'\n"
-                "assert sys.argv[4:8] == ['-alias', 'fixture', '-storepass:env', 'FLECTAR_ANDROID_KEYSTORE_PASSWORD']\n"
+                "assert sys.argv[4:8] == ['-alias', 'fixture', '-storepass:env', 'HIDEMAIL_ANDROID_KEYSTORE_PASSWORD']\n"
                 "assert pathlib.Path(sys.argv[3]).is_file()\n"
                 f"sys.stdout.buffer.write({certificate!r})\n"
             )
@@ -124,7 +124,7 @@ class AndroidOAuthTests(unittest.TestCase):
             cargo.chmod(0o755)
             keystore = root / "test.keystore"
             keystore.touch()
-            env = {key: value for key, value in os.environ.items() if not key.startswith("FLECTAR_")}
+            env = {key: value for key, value in os.environ.items() if not key.startswith("HIDEMAIL_")}
             env.update({
                 # Select the build mode explicitly instead of inheriting the
                 # test runner's CI environment.
@@ -135,12 +135,12 @@ class AndroidOAuthTests(unittest.TestCase):
                 "ANDROID_NDK_ROOT": str(root / "ndk"),
                 "GRADLE_CMD": str(binaries / "gradle"),
                 "XDG_DATA_HOME": str(root / "data"),
-                "FLECTAR_ANDROID_KEYSTORE": str(keystore),
-                "FLECTAR_ANDROID_KEYSTORE_PASSWORD": "fixture",
-                "FLECTAR_ANDROID_KEY_ALIAS": "fixture",
-                "FLECTAR_ANDROID_KEY_PASSWORD": "fixture",
-                "FLECTAR_ANDROID_VERSION_NAME": "0.1.0-alpha.8" if preview else "0.1.0",
-                "FLECTAR_ANDROID_SIGNING_KEY": signing_key,
+                "HIDEMAIL_ANDROID_KEYSTORE": str(keystore),
+                "HIDEMAIL_ANDROID_KEYSTORE_PASSWORD": "fixture",
+                "HIDEMAIL_ANDROID_KEY_ALIAS": "fixture",
+                "HIDEMAIL_ANDROID_KEY_PASSWORD": "fixture",
+                "HIDEMAIL_ANDROID_VERSION_NAME": "0.1.0-alpha.8" if preview else "0.1.0",
+                "HIDEMAIL_ANDROID_SIGNING_KEY": signing_key,
                 "OAUTH_CAPTURE": str(capture),
                 **configuration,
             })
@@ -172,7 +172,7 @@ class AndroidOAuthTests(unittest.TestCase):
                     self.assertIn("not a valid", result.stderr)
 
     def test_production_requires_real_ids_before_compilation(self):
-        values = {**VALID, REDIRECT: "msauth://com.flectar.mail/fixture-signature"}
+        values = {**VALID, REDIRECT: "msauth://com.hachitech.hidemail/fixture-signature"}
         result, recorded = self.run_build("build-android-release.sh", values)
         self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
         self.assertEqual(recorded, values)
@@ -190,10 +190,10 @@ class AndroidOAuthTests(unittest.TestCase):
         self.assertEqual(recorded, values)
         result, recorded = self.run_build("build-android-release.sh", {}, preview=True, signing_key="upload")
         self.assertEqual(result.returncode, 73, result.stdout + result.stderr)
-        upload_redirect = "msauth://com.flectar.mail/" + urllib.parse.quote(
+        upload_redirect = "msauth://com.hachitech.hidemail/" + urllib.parse.quote(
             base64.b64encode(hashlib.sha1(b"OAuth test public certificate").digest()).decode(), safe=""
         )
-        for preview, redirect in ((False, upload_redirect), (True, "msauth://com.flectar.mail/other")):
+        for preview, redirect in ((False, upload_redirect), (True, "msauth://com.hachitech.hidemail/other")):
             with self.subTest(redirect=redirect):
                 result, recorded = self.run_build("build-android-release.sh", {**values, REDIRECT: redirect},
                                                   preview=preview, signing_key="upload")
@@ -218,8 +218,8 @@ class AndroidOAuthTests(unittest.TestCase):
 
     def test_stable_cannot_bypass_provider_checks_or_override_version_order(self):
         for values in (
-            {"FLECTAR_ANDROID_VERSION_NAME": "0.1.0"},
-            {"FLECTAR_ANDROID_VERSION_CODE": "1"},
+            {"HIDEMAIL_ANDROID_VERSION_NAME": "0.1.0"},
+            {"HIDEMAIL_ANDROID_VERSION_CODE": "1"},
         ):
             result, recorded = self.run_build("build-android-release.sh", values, preview=True)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

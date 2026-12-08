@@ -1,20 +1,20 @@
-//! Import flow for accounts from other mail applications and Flectar backups,
+//! Import flow for accounts from other mail applications and HideMail backups,
 //! and for the mail other applications keep or that was saved to files.
 //!
 //! Core reads and plans the source off the UI thread; this controller keeps
 //! the reviewed plan, applies the user's selection, and presents results.
 //! Accounts from other applications, and mail, are written only after the
-//! user confirms the review steps; a Flectar backup is a restore and applies
+//! user confirms the review steps; a HideMail backup is a restore and applies
 //! directly, as it always has. A stale result from an abandoned step or an
 //! earlier opening never replaces the current one.
 
 use super::*;
 use crate::data_controller::{format_storage_size, restore_account_backup};
-use flectar_mail_core::mail_import::{
+use hidemail_core::mail_import::{
     self, ChosenFile, Destination, FolderKind, MailImportProgress, MailImportRequest, MailSource,
     SourceFolder,
 };
-use flectar_mail_core::migration::{
+use hidemail_core::migration::{
     self, AccountImportReport, AccountPlan, MailStore, OtherEntryKind, PlanStatus, Severity,
     SignIn, Source, SourceError,
 };
@@ -913,7 +913,7 @@ pub(super) fn register_import_callbacks(
                             .map_err(|error| error.to_string())?;
                         let inventory = match source {
                             Ok(Source::Accounts(inventory)) => inventory,
-                            Ok(Source::FlectarBackup(bytes)) => {
+                            Ok(Source::HideMailBackup(bytes)) => {
                                 return Ok(Ok(Inspected::Backup(bytes)));
                             }
                             Ok(Source::Mail(mail)) => return Ok(Ok(Inspected::Mail(mail))),
@@ -1552,7 +1552,7 @@ pub(super) fn register_import_callbacks(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flectar_mail_core::models::{AuthKind, Provider};
+    use hidemail_core::models::{AuthKind, Provider};
 
     const MESSAGE: &str = "From a@example.org Mon Jan  1 00:00:00 2024\n\
         From: a@example.org\nSubject: Hi\n\nHello\n";

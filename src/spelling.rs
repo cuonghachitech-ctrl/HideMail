@@ -1,7 +1,7 @@
 //! Spell checking for the messages being written.
 //!
 //! Each platform checks with what it has. On Linux that is the Hunspell dictionaries the
-//! system has installed, which `flectar_spell` reads without keeping any of them in the app's
+//! system has installed, which `hidemail_spell` reads without keeping any of them in the app's
 //! memory between checks. Windows, macOS and iOS have spell checkers of their own: Windows and
 //! macOS check in a system process, iOS in the app. On Android the host brings the spell
 //! checker the user chose in the system's settings, usually the keyboard's, which checks in
@@ -665,7 +665,7 @@ pub(crate) fn system_misspellings(
         return Vec::new();
     };
     let others: Vec<Vec<Range<usize>>> = languages.collect();
-    let words = flectar_spell::checkable_words(text);
+    let words = hidemail_spell::checkable_words(text);
     first
         .into_iter()
         .filter(|range| range.start < range.end)

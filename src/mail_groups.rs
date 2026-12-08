@@ -2,7 +2,7 @@
 
 use crate::{EmailRow, MailListEntry, mail::MailMessage, mail_view_model::same_email_row};
 use chrono::{DateTime, Datelike, Duration, Local, Utc};
-use flectar_mail_core::models::ListOrder;
+use hidemail_core::models::ListOrder;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]

@@ -71,7 +71,7 @@ export component OnboardingView inherits Rectangle {
     callback start-oauth(string);
     callback cancel-oauth();
     callback import-accounts();
-    // Join Flectar Mail Sync with a code from another device or the recovery
+    // Join HideMail Sync with a code from another device or the recovery
     // code: "code" or "recovery".
     callback join-sync(string);
     in property <string> privacy-policy-url;
@@ -144,13 +144,13 @@ export component OnboardingView inherits Rectangle {
                     height: root.account-form-open ? 40px : 62px;
                     source: AppIcon.logo(AppIcon.variant);
                     image-fit: contain;
-                    accessible-label: @tr("Flectar Mail logo");
+                    accessible-label: @tr("HideMail logo");
                 }
                 Rectangle { horizontal-stretch: 1; }
             }
             Rectangle { height: root.account-form-open ? 12px : 22px; }
             Text {
-                text: @tr("Flectar Mail");
+                text: @tr("HideMail");
                 color: root.title-color;
                 font-size: TypeScale.display-large;
                 font-weight: 600;
@@ -251,7 +251,7 @@ export component OnboardingView inherits Rectangle {
                     enabled: !root.account-setup-in-progress && !root.oauth-in-progress && !root.oauth-settings-saving;
                     clicked => { root.oauth-setup-open = true; }
                 }
-                // A new device can get its accounts from Flectar Mail Sync
+                // A new device can get its accounts from HideMail Sync
                 // instead of setting them up again.
                 Rectangle { height: 8px; }
                 Text {

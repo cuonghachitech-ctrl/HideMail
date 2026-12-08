@@ -1,16 +1,16 @@
 //! Settings → Network (#250): the proxy the app's connections go through,
 //! and the accounts that go another way. The core keeps the choices and
-//! hands them to every connection (`flectar_mail_core::net::proxy`); this
+//! hands them to every connection (`hidemail_core::net::proxy`); this
 //! shows them, saves them, and checks a proxy typed in by connecting through
 //! it to a mail server. It also says whether the connection is metered, as
 //! the system tells, and whether downloads wait on one (#253).
 
 use super::*;
-use flectar_mail_core::error::CoreError;
-use flectar_mail_core::net::proxy::{
+use hidemail_core::error::CoreError;
+use hidemail_core::net::proxy::{
     AccountProxy, ManualProxy, ProxyError, ProxyKind, ProxyMode, ProxySettings,
 };
-use flectar_mail_core::{Core, NetworkCheck, ProxyPassword};
+use hidemail_core::{Core, NetworkCheck, ProxyPassword};
 use slint::SharedString;
 
 struct Env {
@@ -547,7 +547,7 @@ pub(super) fn apply_setup(app: &AppWindow) -> Result<(), ()> {
     } else {
         (AccountProxy::App, None)
     };
-    let mut applied = Err(String::from("Flectar Mail isn't ready yet."));
+    let mut applied = Err(String::from("HideMail isn't ready yet."));
     with_core(|core, _, _| {
         applied = core
             .set_setup_proxy(proxy, password)

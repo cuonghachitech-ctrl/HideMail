@@ -6,7 +6,7 @@
 //! Each check then maps the index and keeps nothing once it returns.
 
 use super::{Checker, Language};
-use flectar_spell::{CheckError, Dictionary, IndexCache, PersonalWords, Speller};
+use hidemail_spell::{CheckError, Dictionary, IndexCache, PersonalWords, Speller};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::ops::Range;
@@ -58,7 +58,7 @@ impl Hunspell {
     pub(crate) fn new(cache_dir: PathBuf) -> Self {
         Self::with(
             cache_dir,
-            flectar_spell::system_dictionary_dirs(),
+            hidemail_spell::system_dictionary_dirs(),
             PersonalWords::enchant(),
             index_in_helper,
         )
@@ -129,7 +129,7 @@ impl Hunspell {
 
 impl Checker for Hunspell {
     fn languages(&self) -> Vec<Language> {
-        let found = flectar_spell::find_dictionaries(&self.dirs);
+        let found = hidemail_spell::find_dictionaries(&self.dirs);
         let mut languages: Vec<Language> = found
             .iter()
             .map(|dictionary| Language {
@@ -176,7 +176,7 @@ impl Checker for Hunspell {
 
 /// Whether the system has any dictionary installed.
 pub(super) fn has_dictionaries() -> bool {
-    !flectar_spell::find_dictionaries(&flectar_spell::system_dictionary_dirs()).is_empty()
+    !hidemail_spell::find_dictionaries(&hidemail_spell::system_dictionary_dirs()).is_empty()
 }
 
 /// Index `dictionary` in a copy of the app started for that alone, which returns its memory
@@ -291,17 +291,17 @@ mod tests {
         assert_eq!(languages[0].id, "en_US");
         let english = vec!["en_US".to_owned()];
 
-        let text = "Teh numbers for Flectar are in";
+        let text = "Teh numbers for HideMail are in";
         let found = checker.check(text, &english, &[], &[]).unwrap();
         let words: Vec<&str> = found.iter().map(|range| &text[range.clone()]).collect();
-        assert_eq!(words, ["Teh", "Flectar"]);
+        assert_eq!(words, ["Teh", "HideMail"]);
         assert!(std::fs::read_dir(cache.path()).unwrap().count() >= 2);
 
         let ignored = checker
             .check(text, &english, &[], &["Teh".to_owned()])
             .unwrap();
         assert_eq!(ignored.len(), 1);
-        checker.add_word("Flectar", "en_US").unwrap();
+        checker.add_word("HideMail", "en_US").unwrap();
         assert_eq!(checker.check(text, &english, &[], &[]).unwrap().len(), 1);
         let suggestions = checker.suggest("teh", &english).unwrap();
         assert!(suggestions.iter().any(|s| s == "the"), "{suggestions:?}");
@@ -342,7 +342,7 @@ mod tests {
         // An updated dictionary is.
         let dic = system.path().join("en_US.dic");
         let mut words = std::fs::read(&dic).unwrap();
-        words.extend_from_slice(b"Flectar\n");
+        words.extend_from_slice(b"HideMail\n");
         std::fs::write(&dic, words).unwrap();
         assert!(checker.check("Teh", &english, &[], &[]).unwrap().is_empty());
         assert_eq!(ATTEMPTS.load(Ordering::Relaxed), 2);

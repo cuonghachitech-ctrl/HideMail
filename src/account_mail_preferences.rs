@@ -1,6 +1,6 @@
 //! Native account signature and OpenPGP controls.
 use super::*;
-use flectar_mail_core::{
+use hidemail_core::{
     Core,
     mail_security::{MailSecurity, OpenedMessage},
     models::{
@@ -66,7 +66,7 @@ impl UiWork {
 
 async fn preferences(
     core: &Core,
-) -> Result<(Settings, Vec<flectar_mail_core::models::AccountConfig>), String> {
+) -> Result<(Settings, Vec<hidemail_core::models::AccountConfig>), String> {
     let settings = core.get_settings().await.map_err(|e| e.to_string())?;
     let configs = core
         .list_account_configs()
@@ -1198,7 +1198,7 @@ enum KeyResult {
 }
 #[cfg(desktop)]
 async fn key_action(action: &str, fingerprint: &str, email: &str) -> Result<KeyResult, String> {
-    let gpg = flectar_mail_core::mail_security::Gpg::default();
+    let gpg = hidemail_core::mail_security::Gpg::default();
     match action {
         "generate" => gpg
             .generate_key(email)
@@ -1218,7 +1218,7 @@ async fn key_action(action: &str, fingerprint: &str, email: &str) -> Result<KeyR
                             "sec" => Some("Private key".to_owned()),
                             "fpr" => f.get(9).map(|s| format!("  {s}")),
                             "uid" => f.get(9).map(|s| {
-                                format!("  {}", flectar_mail_core::mail_security::decode_colon(s))
+                                format!("  {}", hidemail_core::mail_security::decode_colon(s))
                             }),
                             _ => None,
                         }

@@ -1,5 +1,5 @@
 //! Settings' Corners picks the one base every corner follows, so each step
-//! (the names of `flectar_mail_core::models::Corners`) turns the whole app
+//! (the names of `hidemail_core::models::Corners`) turns the whole app
 //! squarer or rounder together.
 use slint::ComponentHandle;
 use slint::platform::{

@@ -7,8 +7,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use flectar_mail_core::mime::flowed::quote_marks;
-use flectar_mail_core::models::MessageView;
+use hidemail_core::mime::flowed::quote_marks;
+use hidemail_core::models::MessageView;
 use slint::ComponentHandle;
 
 use crate::email_document::append_escaped;
@@ -220,7 +220,7 @@ pub(crate) fn shown_html(message: &MailMessage) -> Option<String> {
     if !shows_plain(message) {
         return None;
     }
-    let text = flectar_mail_core::mime::body_text(
+    let text = hidemail_core::mime::body_text(
         message
             .text
             .as_deref()

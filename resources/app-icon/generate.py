@@ -8,7 +8,7 @@ is the master itself and is not generated. Outputs:
 - resources/app-icon/variants: masked SVGs, the window, tray and 512 px PNGs
   used on the desktop, 512 px renderings for the macOS Dock, and the icons the
   Windows executable embeds for its shortcuts and taskbar pins;
-- resources/app-icon/flectar-mail.iconset: the master icon at every size of
+- resources/app-icon/hidemail.iconset: the master icon at every size of
   the macOS .icns;
 - platform/ios/Assets.xcassets/AppIcon<Name>.appiconset: opaque 1024 px
   alternate icons;
@@ -54,11 +54,11 @@ VARIANTS = {
 ICONS = ["orange", *VARIANTS]
 
 # Logical name, pixel size. The window and tray sizes match the master's
-# flectar-mail-window.png and flectar-mail-tray.png; 512 px feeds the Dock and
+# hidemail-window.png and hidemail-tray.png; 512 px feeds the Dock and
 # the Linux icon theme.
 RASTERS = (("512", 512), ("window", 256), ("tray", 64))
 
-# The sizes of flectar-mail.ico, the executable's own icon. Each variant's
+# The sizes of hidemail.ico, the executable's own icon. Each variant's
 # icon has the same sizes, as PNG images, which Windows reads at every size.
 ICO_SIZES = (256, 128, 64, 48, 32, 24, 16)
 
@@ -83,7 +83,7 @@ MACOS_SHADOW_OPACITY = 77 / 255
 # its corner. Shrinking the master's corners to that keeps their curve and
 # matches the template's mask to within half a pixel at 1024 px.
 MACOS_CORNER_INSET = 54.06 / 824
-MACOS_ICONSET = ROOT / "flectar-mail.iconset"
+MACOS_ICONSET = ROOT / "hidemail.iconset"
 # The file names iconutil expects, with their canvas sizes.
 ICONSET_FILES = {
     "icon_16x16.png": 16,
@@ -337,8 +337,8 @@ def opaque_rgb(path):
 
 
 def expected_text():
-    masked = (ROOT / "flectar-mail-masked.svg").read_text(encoding="utf-8")
-    files = {VARIANTS_DIR / f"{name}.svg": variant_svg(masked, colors, "flectar-mail-masked.svg")
+    masked = (ROOT / "hidemail-masked.svg").read_text(encoding="utf-8")
+    files = {VARIANTS_DIR / f"{name}.svg": variant_svg(masked, colors, "hidemail-masked.svg")
              for name, colors in VARIANTS.items()}
     files.update({IOS_ASSETS / f"AppIcon{title(name)}.appiconset/Contents.json": IOS_CONTENTS
                   for name in VARIANTS})
@@ -506,17 +506,17 @@ def main():
             for label, size in RASTERS:
                 rasterize(VARIANTS_DIR / f"{name}.svg", VARIANTS_DIR / f"{name}-{label}.png", size)
         PLAY_ICON.parent.mkdir(parents=True, exist_ok=True)
-        rasterize(ROOT / "flectar-mail-nonmasked.svg", PLAY_ICON, 512)
-        full_bleed = (ROOT / "flectar-mail-nonmasked.svg").read_text(encoding="utf-8")
+        rasterize(ROOT / "hidemail-nonmasked.svg", PLAY_ICON, 512)
+        full_bleed = (ROOT / "hidemail-nonmasked.svg").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as directory:
             for name, colors in VARIANTS.items():
                 svg = Path(directory) / f"{name}.svg"
-                svg.write_text(variant_svg(full_bleed, colors, "flectar-mail-nonmasked.svg"), encoding="utf-8")
+                svg.write_text(variant_svg(full_bleed, colors, "hidemail-nonmasked.svg"), encoding="utf-8")
                 png = IOS_ASSETS / f"AppIcon{title(name)}.appiconset/AppIcon-1024.png"
                 rasterize(svg, png, 1024)
                 opaque_rgb(png)
-            masked = (ROOT / "flectar-mail-masked.svg").read_text(encoding="utf-8")
-            macos = {MACOS_ICONSET / file: (masked, size, "flectar-mail-masked.svg", False)
+            masked = (ROOT / "hidemail-masked.svg").read_text(encoding="utf-8")
+            macos = {MACOS_ICONSET / file: (masked, size, "hidemail-masked.svg", False)
                      for file, size in ICONSET_FILES.items()}
             for name in VARIANTS:
                 icon = (VARIANTS_DIR / f"{name}.svg").read_text(encoding="utf-8")
@@ -530,7 +530,7 @@ def main():
             WINDOWS_ASSETS.mkdir(parents=True, exist_ok=True)
             for name, (size, scale) in windows_logos().items():
                 svg = Path(directory) / f"windows-{scale}.svg"
-                svg.write_text(scaled_svg(masked, scale, "flectar-mail-masked.svg"), encoding="utf-8")
+                svg.write_text(scaled_svg(masked, scale, "hidemail-masked.svg"), encoding="utf-8")
                 rasterize(svg, WINDOWS_ASSETS / name, size)
             for icon in icons:
                 pngs = []

@@ -39,7 +39,7 @@ static OPEN_NOTIFICATION_SETTINGS: AtomicUsize = AtomicUsize::new(0);
 /// 0 = not asked/unknown, 1 = allowed, 2 = denied, as the page reports it.
 static NOTIFICATION_AVAILABILITY: AtomicI32 = AtomicI32::new(0);
 static SET_APP_LANGUAGE: AtomicUsize = AtomicUsize::new(0);
-static APP_LANGUAGE: OnceLock<flectar_mail::AppLanguage> = OnceLock::new();
+static APP_LANGUAGE: OnceLock<hidemail::AppLanguage> = OnceLock::new();
 
 /// Request ids for the callback-based picker flows.
 static NEXT_REQUEST: AtomicI64 = AtomicI64::new(1);
@@ -406,14 +406,14 @@ const SUMMARY_IDS: i64 = 1 << 30;
 /// Publish a new-mail notification through the ArkTS NotificationKit hook.
 /// Fails while the page hasn't installed the hook, so core tries again later.
 /// The page keys a notification by its conversation, else by its message id.
-pub(super) fn notify(alert: &flectar_mail::Alert) -> Result<(), String> {
+pub(super) fn notify(alert: &hidemail::Alert) -> Result<(), String> {
     let (thread_id, message_id) = match alert.id {
-        flectar_mail::AlertId::Message { message_id, .. } => {
+        hidemail::AlertId::Message { message_id, .. } => {
             (alert.open.thread_id.unwrap_or(0), message_id)
         }
-        flectar_mail::AlertId::Summary { account_id } => (0, SUMMARY_IDS + account_id),
+        hidemail::AlertId::Summary { account_id } => (0, SUMMARY_IDS + account_id),
         // The app raises reminders only on the desktop.
-        flectar_mail::AlertId::Reminder { .. } => {
+        hidemail::AlertId::Reminder { .. } => {
             return Err("reminders are not shown on this system".into());
         }
     };
@@ -484,14 +484,14 @@ pub(super) unsafe extern "C" fn set_notification_availability(
         // only when it changed, so the legacy poll's unchanged reports don't
         // each start one.
         if changed {
-            flectar_mail::refresh_notification_availability();
+            hidemail::refresh_notification_availability();
         }
         undefined(env)
     }
 }
 
 /// Give the host hook the shared app's language selection.
-pub(super) fn install_app_language(language: flectar_mail::AppLanguage) {
+pub(super) fn install_app_language(language: hidemail::AppLanguage) {
     let _ = APP_LANGUAGE.set(language);
 }
 
@@ -605,7 +605,7 @@ pub(super) unsafe extern "C" fn clipboard_result(
                 slint_ohos_backend::clipboard::Contents {
                     text: read(2),
                     html: read(3).filter(|html| {
-                        html.len() <= flectar_mail::platform::MAX_CLIPBOARD_HTML_BYTES
+                        html.len() <= hidemail::platform::MAX_CLIPBOARD_HTML_BYTES
                     }),
                 },
             ),
@@ -751,7 +751,7 @@ pub(super) unsafe extern "C" fn reduce_motion(
         {
             let mut reduced = false;
             if ffi::napi_get_value_bool(env, argv[0], &mut reduced) == ffi::NAPI_OK {
-                flectar_mail::platform::set_reduce_motion(reduced);
+                hidemail::platform::set_reduce_motion(reduced);
             }
         }
         undefined(env)
@@ -764,7 +764,7 @@ pub(super) unsafe extern "C" fn suspend_preview(
     env: napi_env,
     _info: ffi::napi_callback_info,
 ) -> napi_value {
-    flectar_mail::suspend_file_preview();
+    hidemail::suspend_file_preview();
     undefined(env)
 }
 
@@ -789,7 +789,7 @@ pub(super) unsafe extern "C" fn memory_level(
             && let Some(level) = read_int64(env, argv[0])
             && let Ok(level) = i32::try_from(level)
         {
-            flectar_mail::platform::memory_level(level);
+            hidemail::platform::memory_level(level);
         }
         undefined(env)
     }

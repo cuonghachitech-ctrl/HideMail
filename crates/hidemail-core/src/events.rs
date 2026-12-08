@@ -1,0 +1,221 @@
+//! Core events broadcast to the native host and forwarded to the Slint UI.
+
+use serde::Serialize;
+use tokio::sync::broadcast;
+
+use crate::models::SyncStatus;
+
+/// Opt-in receive diagnostics. Callers supply fixed stages/error codes only;
+/// addresses, server responses, credentials and message content stay out.
+pub(crate) fn sync_diagnostic(stage: &'static str, account_id: Option<i64>, outcome: &str) {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !ENABLED.get_or_init(|| std::env::var("HIDEMAIL_SYNC_DIAGNOSTICS").as_deref() == Ok("1")) {
+        return;
+    }
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    eprintln!(
+        "HIDEMAIL_SYNC_DIAGNOSTIC {}",
+        serde_json::json!({
+            "elapsed_ms": START.get_or_init(std::time::Instant::now).elapsed().as_millis(),
+            "stage": stage, "account_id": account_id, "outcome": outcome,
+        })
+    );
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncProgress {
+    pub account_id: i64,
+    pub folder: String,
+    pub phase: String, // folders|headers|bodies|history|idle
+    pub done: u64,
+    pub total: u64,
+}
+
+/// Minimal description of an event the pull just discovered, enough for a
+/// "new event" desktop notification without shipping the whole row.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewEventInfo {
+    pub summary: Option<String>,
+    pub starts_at: i64,
+    pub all_day: bool,
+}
+
+/// What became of a run of mail transfers to other accounts.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TransferReport {
+    pub copied: u32,
+    pub moved: u32,
+    /// Messages whose target account had them already.
+    pub present: u32,
+    pub failed: u32,
+    /// Why the first transfer that failed did.
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum CoreEvent {
+    SyncProgress(SyncProgress),
+    SyncStatus(Box<SyncStatus>),
+    MailNew {
+        account_id: i64,
+        thread_ids: Vec<i64>,
+    },
+    MailUpdated {
+        thread_ids: Vec<i64>,
+    },
+    ActionState {
+        action_id: i64,
+        state: String,
+        error: Option<String>,
+    },
+    /// Mail transfers to other accounts ended, done or failed.
+    TransfersFinished(TransferReport),
+    /// A sync found another number of an account's older unread messages
+    /// that are only on the server.
+    ServerOnlyUnreadChanged {
+        account_id: i64,
+    },
+    ThreadWoke {
+        thread_id: i64,
+    },
+    NetworkState {
+        online: bool,
+    },
+    AccountState {
+        account_id: i64,
+        sync_state: String,
+        sync_error: Option<String>,
+        /// When sync asks the server again, while it waits because the
+        /// server asked it to (#251).
+        sync_retry_at: Option<i64>,
+    },
+    /// What the app knows of an account's automatic replies changed, read
+    /// from its server or saved to it.
+    AutoReplyChanged {
+        account_id: i64,
+    },
+    /// Where an account's rules run changed: on its server or in the app.
+    ServerRulesChanged {
+        account_id: i64,
+    },
+    /// A check stored all the mail the account's Inbox had when it started
+    /// at `at` (milliseconds since the epoch), as `Account::caught_up_at`.
+    AccountCaughtUp {
+        account_id: i64,
+        at: i64,
+    },
+    /// RAG "ask" retrieved its source messages (emitted before the answer
+    /// streams, so the UI can show sources immediately).
+    AskCitations {
+        request_id: String,
+        citations: Vec<crate::models::AskCitation>,
+    },
+    /// One incremental chunk of the streamed "ask" answer.
+    AskDelta {
+        request_id: String,
+        delta: String,
+    },
+    /// One incremental chunk of the model's reasoning (shown clipped in the UI).
+    AskReasoning {
+        request_id: String,
+        delta: String,
+    },
+    /// The streamed "ask" answer finished.
+    AskDone {
+        request_id: String,
+    },
+    /// One incremental raw JSON chunk of a structured thread summary.
+    AiSummaryDelta {
+        thread_id: i64,
+        delta: String,
+    },
+    /// Calendar data changed (CalDAV pull or local mutation synced).
+    CalendarUpdated {
+        account_id: i64,
+    },
+    /// New events the incremental CalDAV pull discovered (not initial backfill),
+    /// for a "new event" notification.
+    CalendarEventsAdded {
+        account_id: i64,
+        events: Vec<NewEventInfo>,
+    },
+    /// What reminds of events may have changed here: an event was made,
+    /// changed, answered or deleted, a reminder snoozed or dismissed, or the
+    /// reminder settings changed. Changes a sync brings come as
+    /// [`Self::CalendarUpdated`].
+    RemindersChanged,
+    /// A local edit lost against the server (kept as a conflict copy).
+    CalendarConflict {
+        event_id: i64,
+        summary: Option<String>,
+    },
+    /// CardDAV pull or push changed the unified contact directory.
+    ContactsUpdated {
+        account_id: i64,
+    },
+    /// Settings changed outside the settings screens, such as by another
+    /// device through HideMail Sync.
+    SettingsChanged,
+    /// Accounts were added or changed outside the account screens, such as
+    /// by another device through HideMail Sync. Sync never removes one.
+    AccountsChanged,
+    /// Another device blocked a sender, or stopped blocking one, through
+    /// HideMail Sync.
+    BlockedSendersChanged,
+    /// Where HideMail Sync stands on this device.
+    DeviceSync(Box<crate::device_sync::DeviceSyncStatus>),
+    /// Progress of adding a device to HideMail Sync, in the pairing the call
+    /// that started it returned.
+    DeviceSyncPairing {
+        pairing: u64,
+        event: crate::device_sync::PairingEvent,
+    },
+}
+
+/// Events the bus keeps for subscribers that fall behind. The channel
+/// allocates a slot for each of them up front, so large payloads go in a `Box`.
+const EVENT_BUS_CAPACITY: usize = 1024;
+const _: () = assert!(
+    std::mem::size_of::<CoreEvent>() <= 80,
+    "box the large CoreEvent payload"
+);
+
+#[derive(Clone)]
+pub struct EventBus {
+    tx: broadcast::Sender<CoreEvent>,
+}
+
+impl EventBus {
+    pub fn new() -> Self {
+        let (tx, _) = broadcast::channel(EVENT_BUS_CAPACITY);
+        EventBus { tx }
+    }
+
+    pub fn emit(&self, ev: CoreEvent) {
+        match &ev {
+            CoreEvent::AccountState {
+                account_id,
+                sync_state,
+                ..
+            } => {
+                sync_diagnostic("account_state", Some(*account_id), sync_state);
+            }
+            CoreEvent::MailUpdated { .. } => sync_diagnostic("mail_updated", None, "emitted"),
+            _ => {}
+        }
+        // Nobody listening is fine (e.g. during tests).
+        let _ = self.tx.send(ev);
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<CoreEvent> {
+        self.tx.subscribe()
+    }
+}
+
+impl Default for EventBus {
+    fn default() -> Self {
+        Self::new()
+    }
+}

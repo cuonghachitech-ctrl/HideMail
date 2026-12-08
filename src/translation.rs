@@ -1,15 +1,15 @@
 //! Translating messages (#240): the bar above a message in a language the
 //! user doesn't read, Translate in the message's menu, and Settings →
 //! Translation. The core finds the language on the device and asks the
-//! service (`flectar_mail_core::translate`). A translated message shows its
+//! service (`hidemail_core::translate`). A translated message shows its
 //! translation until the user goes back to the original, for as long as the
 //! app runs.
 
 use super::*;
-use flectar_mail_core::Core;
-use flectar_mail_core::error::CoreError;
-use flectar_mail_core::models::TranslationSettings;
-use flectar_mail_core::translate::{
+use hidemail_core::Core;
+use hidemail_core::error::CoreError;
+use hidemail_core::models::TranslationSettings;
+use hidemail_core::translate::{
     DEEPL, LIBRETRANSLATE, LanguageChoice, MODEL, MessageTranslation, ReaderLanguages,
     TranslationError,
 };
@@ -423,7 +423,7 @@ fn choose(reader: &ReaderRef, choice: &str) {
 pub(super) fn ready() -> bool {
     SETTINGS.with_borrow(|settings| match settings.service.as_str() {
         "" => false,
-        flectar_mail_core::translate::MODEL => crate::ai_features::ready(),
+        hidemail_core::translate::MODEL => crate::ai_features::ready(),
         _ => true,
     })
 }

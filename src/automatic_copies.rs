@@ -4,7 +4,7 @@
 //! them when another sender is chosen, as Thunderbird and Evolution do.
 
 use crate::compose_controller::format_address;
-use flectar_mail_core::models::{Address, AutomaticCopies};
+use hidemail_core::models::{Address, AutomaticCopies};
 use std::collections::HashSet;
 
 /// The addresses the composer added to a message's Cc and Bcc, in

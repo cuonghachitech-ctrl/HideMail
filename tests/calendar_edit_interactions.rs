@@ -64,7 +64,7 @@ fn render(window: &Rc<MinimalSoftwareWindow>, name: &str) {
         let size = window.size();
         let mut pixels = vec![Rgb8Pixel::default(); (size.width * size.height) as usize];
         renderer.render(&mut pixels, size.width as usize);
-        if let Some(directory) = std::env::var_os("FLECTAR_CALENDAR_EDIT_SCREENSHOT_DIR") {
+        if let Some(directory) = std::env::var_os("HIDEMAIL_CALENDAR_EDIT_SCREENSHOT_DIR") {
             let directory = std::path::PathBuf::from(directory);
             std::fs::create_dir_all(&directory).unwrap();
             let bytes: Vec<_> = pixels.iter().flat_map(|p| [p.r, p.g, p.b]).collect();

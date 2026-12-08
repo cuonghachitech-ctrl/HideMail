@@ -2,7 +2,7 @@
 //! mail.
 //!
 //! Core decides which reminders are due and keeps what became of each (see
-//! [`flectar_mail_core::Core::dispatch_reminders`]). This words them in the
+//! [`hidemail_core::Core::dispatch_reminders`]). This words them in the
 //! UI's language and shows them with buttons to join the meeting, snooze and
 //! dismiss, as calendars do. A reminder comes down once it is dismissed or
 //! snoozed, once its event is over, and once it no longer reminds: its event
@@ -31,7 +31,7 @@ use std::{
 };
 
 use chrono::{NaiveDate, TimeZone, Timelike};
-use flectar_mail_core::{
+use hidemail_core::{
     Core, EventReminder, ReminderAhead, ReminderOutcome, ShownReminder, models::now_ms,
 };
 use tokio::sync::{Notify, watch};
@@ -173,9 +173,9 @@ pub(super) fn spawn(
 /// data, an answer to a reminder, or the reminder settings. A receiver that
 /// lagged may have missed one. `false` once core has closed.
 async fn next_change(
-    events: &mut tokio::sync::broadcast::Receiver<flectar_mail_core::events::CoreEvent>,
+    events: &mut tokio::sync::broadcast::Receiver<hidemail_core::events::CoreEvent>,
 ) -> bool {
-    use flectar_mail_core::events::CoreEvent;
+    use hidemail_core::events::CoreEvent;
     use tokio::sync::broadcast::error::RecvError;
     loop {
         match events.recv().await {
@@ -188,7 +188,7 @@ async fn next_change(
 }
 
 /// Drop the changes reported while settling: one look covers them all.
-fn drain(events: &mut tokio::sync::broadcast::Receiver<flectar_mail_core::events::CoreEvent>) {
+fn drain(events: &mut tokio::sync::broadcast::Receiver<hidemail_core::events::CoreEvent>) {
     use tokio::sync::broadcast::error::TryRecvError;
     while let Ok(_) | Err(TryRecvError::Lagged(_)) = events.try_recv() {}
 }
@@ -931,12 +931,12 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn reminders_still_to_come_go_to_a_system_that_shows_them_itself() {
         let profile = tempfile::tempdir().unwrap();
-        let paths = flectar_mail_core::config::Paths::for_tests(profile.path());
+        let paths = hidemail_core::config::Paths::for_tests(profile.path());
         let calendar_file = paths.calendar_db_file();
         let core = Core::start(paths).await.unwrap();
         let minute = 60_000;
         let make = |summary: &str, starts_at: i64| {
-            core.create_event(flectar_mail_core::models::CreateEventArgs {
+            core.create_event(hidemail_core::models::CreateEventArgs {
                 account_id: 0,
                 calendar_id: None,
                 summary: summary.into(),
@@ -1009,13 +1009,13 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_reminder_the_system_dropped_shows_from_the_app() {
         let profile = tempfile::tempdir().unwrap();
-        let core = Core::start(flectar_mail_core::config::Paths::for_tests(profile.path()))
+        let core = Core::start(hidemail_core::config::Paths::for_tests(profile.path()))
             .await
             .unwrap();
         let minute = 60_000;
         let starts_at = now_ms() + 10 * minute;
         let make = |summary: &str| {
-            core.create_event(flectar_mail_core::models::CreateEventArgs {
+            core.create_event(hidemail_core::models::CreateEventArgs {
                 account_id: 0,
                 calendar_id: None,
                 summary: summary.into(),
@@ -1072,9 +1072,9 @@ mod tests {
 
     /// The reminders the calendar store keeps as handed to the system.
     async fn handed(calendar_file: &std::path::Path) -> std::collections::HashSet<(i64, i64, i64)> {
-        flectar_mail_core::db::Db::open_calendar(calendar_file)
+        hidemail_core::db::Db::open_calendar(calendar_file)
             .unwrap()
-            .read(|conn| flectar_mail_core::db::repo::event_reminders::handed(conn))
+            .read(|conn| hidemail_core::db::repo::event_reminders::handed(conn))
             .await
             .unwrap()
     }
@@ -1087,14 +1087,14 @@ mod tests {
     async fn a_meeting_reminds_and_comes_down_once_dismissed() {
         let profile = tempfile::tempdir().unwrap();
         let core = Arc::new(
-            Core::start(flectar_mail_core::config::Paths::for_tests(profile.path()))
+            Core::start(hidemail_core::config::Paths::for_tests(profile.path()))
                 .await
                 .unwrap(),
         );
         let minute = 60_000;
         let starts_at = now_ms() + 10 * minute;
         let event = core
-            .create_event(flectar_mail_core::models::CreateEventArgs {
+            .create_event(hidemail_core::models::CreateEventArgs {
                 account_id: 0,
                 calendar_id: None,
                 summary: "Standup".into(),

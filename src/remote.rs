@@ -101,7 +101,7 @@ struct LimitedImageProvider {
     /// Whose route images take: the account the message belongs to, as its
     /// tracking pixels name it.
     #[cfg(feature = "remote-content")]
-    owner: flectar_mail_core::net::proxy::Owner,
+    owner: hidemail_core::net::proxy::Owner,
     #[cfg(feature = "remote-content")]
     allow_remote: bool,
     waker: Arc<dyn NetWaker>,
@@ -121,7 +121,7 @@ pub fn email_image_provider_tracked(
         allow_remote,
         ledger,
         ResourcePriorities::default(),
-        flectar_mail_core::net::proxy::Owner::App,
+        hidemail_core::net::proxy::Owner::App,
     )
 }
 
@@ -130,7 +130,7 @@ pub fn email_image_provider_prioritized(
     allow_remote: bool,
     ledger: ResourceLedger,
     priorities: ResourcePriorities,
-    owner: flectar_mail_core::net::proxy::Owner,
+    owner: hidemail_core::net::proxy::Owner,
 ) -> Result<Arc<dyn NetProvider>, String> {
     #[cfg(not(feature = "remote-content"))]
     let _ = (allow_remote, owner);
@@ -344,7 +344,7 @@ impl NetProvider for LimitedImageProvider {
 #[cfg(feature = "remote-content")]
 async fn load_http_image(
     request: &Request,
-    owner: flectar_mail_core::net::proxy::Owner,
+    owner: hidemail_core::net::proxy::Owner,
 ) -> Option<Vec<u8>> {
     if request
         .signal
@@ -379,7 +379,7 @@ async fn load_http_image(
 /// which it keeps (#549).
 #[cfg(feature = "remote-content")]
 pub(crate) async fn load_picture(url: url::Url) -> Option<Vec<u8>> {
-    load_http_image(&Request::get(url), flectar_mail_core::net::proxy::Owner::App).await
+    load_http_image(&Request::get(url), hidemail_core::net::proxy::Owner::App).await
 }
 
 #[cfg(feature = "remote-content")]
@@ -440,12 +440,12 @@ async fn consume_http_image(
 #[cfg(feature = "remote-content")]
 async fn pinned_public_client(
     url: &reqwest::Url,
-    owner: flectar_mail_core::net::proxy::Owner,
+    owner: hidemail_core::net::proxy::Owner,
 ) -> Option<reqwest::Client> {
     if !safe_remote_url_shape(url) {
         return None;
     }
-    if let Some(proxy) = flectar_mail_core::net::proxy::http_proxy(owner, url) {
+    if let Some(proxy) = hidemail_core::net::proxy::http_proxy(owner, url) {
         return proxied_client(proxy);
     }
     let port = url.port_or_known_default()?;
@@ -460,7 +460,7 @@ async fn pinned_public_client(
     if addresses.is_empty()
         || addresses
             .iter()
-            .any(|address| !flectar_mail_core::net::public_ip(address.ip()))
+            .any(|address| !hidemail_core::net::public_ip(address.ip()))
     {
         return None;
     }
@@ -491,8 +491,8 @@ async fn pinned_public_client(
 
 #[cfg(feature = "remote-content")]
 fn image_client_builder() -> reqwest::ClientBuilder {
-    flectar_mail_core::net::tls::client_builder()
-        .user_agent("Flectar Mail bounded remote image loader/0.1")
+    hidemail_core::net::tls::client_builder()
+        .user_agent("HideMail bounded remote image loader/0.1")
         .connect_timeout(Duration::from_secs(4))
         .timeout(Duration::from_secs(12))
         .pool_max_idle_per_host(2)
@@ -507,7 +507,7 @@ fn proxied_client(proxy: reqwest::Url) -> Option<reqwest::Client> {
     static CLIENTS: std::sync::OnceLock<Mutex<HashMap<String, reqwest::Client>>> =
         std::sync::OnceLock::new();
     let cache = CLIENTS.get_or_init(Default::default);
-    let key = format!("{}|{proxy}", flectar_mail_core::net::proxy::generation());
+    let key = format!("{}|{proxy}", hidemail_core::net::proxy::generation());
     let mut clients = cache.lock().ok()?;
     if let Some(client) = clients.get(&key) {
         return Some(client.clone());
@@ -666,8 +666,8 @@ fn safe_remote_url_shape(url: &reqwest::Url) -> bool {
         }
     }
     match url.host() {
-        Some(url::Host::Ipv4(address)) => flectar_mail_core::net::public_ip(address.into()),
-        Some(url::Host::Ipv6(address)) => flectar_mail_core::net::public_ip(address.into()),
+        Some(url::Host::Ipv4(address)) => hidemail_core::net::public_ip(address.into()),
+        Some(url::Host::Ipv6(address)) => hidemail_core::net::public_ip(address.into()),
         Some(url::Host::Domain(_)) => true,
         None => false,
     }
@@ -975,7 +975,7 @@ mod tests {
             "::ffff:127.0.0.1",
         ] {
             assert!(
-                !flectar_mail_core::net::public_ip(value.parse().unwrap()),
+                !hidemail_core::net::public_ip(value.parse().unwrap()),
                 "{value}"
             );
         }
@@ -1033,7 +1033,7 @@ mod tests {
                 stream.write_all(&body).unwrap();
             });
             let actual = rt.block_on(async {
-                let response = flectar_mail_core::net::tls::client_builder()
+                let response = hidemail_core::net::tls::client_builder()
                     .no_proxy()
                     .timeout(std::time::Duration::from_secs(2))
                     .build()

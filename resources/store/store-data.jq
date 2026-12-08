@@ -21,18 +21,18 @@ def reader_time($list_time):
   {"Mon": "Sep 7", "Sun": "Sep 6", "Fri": "Sep 4", "Thu": "Sep 3", "Wed": "Sep 2"}[$list_time] // $list_time;
 
 [
-  ["Lena Ortiz", "Flectar", "LO", "lena@ortiz.example", "Lisbon trip: flights are booked", "Both legs are confirmed. Here's the plan for Saturday…"],
-  ["Northwind Bank", "Flectar", "NB", "statements@northwind.example", "Your November statement is ready", "Your statement for November is now available…"],
-  ["Maya Fischer", "Flectar Support", "MF", "maya@studio.example", "Invitation: Design review", "Thursday at 10:00 AM · Studio office"],
-  ["Harbor Cloud", "Flectar Support", "HC", "security@harbor.example", "Your sign-in code", "Verification code: 482913. Use it to finish signing in…"],
-  ["Sam Patel", "Flectar Support", "SP", "sam@patel.example", "Re: Q4 report draft", "Looks great. Two small notes on the budget section…"],
-  ["Kite Airlines", "Flectar", "KA", "hello@kite.example", "Check-in is open for your flight", "Lisbon · Saturday at 7:05 AM · Seat 14A…"],
-  ["Ava Chen", "Flectar", "AC", "ava@chen.example", "Photos from Saturday", "Here are the best ones from the beach…"],
-  ["Maple & Co.", "Flectar", "MC", "orders@maple.example", "Your order has shipped", "It's on its way and should arrive by Tuesday…"],
-  ["Jonas Berg", "Flectar", "JB", "jonas@berg.example", "Dinner on Friday?", "We found a new place near the river…"],
-  ["Studio Weekly", "Flectar Support", "SW", "news@studio.example", "This week at the studio", "Three new projects, a team photo and…"],
-  ["Priya Nair", "Flectar Support", "PN", "priya@nair.example", "Contract signed", "All set. I've attached the countersigned copy…"],
-  ["City Library", "Flectar", "CL", "loans@library.example", "Your books are due next week", "Renew them online or at any branch…"]
+  ["Lena Ortiz", "HideMail", "LO", "lena@ortiz.example", "Lisbon trip: flights are booked", "Both legs are confirmed. Here's the plan for Saturday…"],
+  ["Northwind Bank", "HideMail", "NB", "statements@northwind.example", "Your November statement is ready", "Your statement for November is now available…"],
+  ["Maya Fischer", "HideMail Support", "MF", "maya@studio.example", "Invitation: Design review", "Thursday at 10:00 AM · Studio office"],
+  ["Harbor Cloud", "HideMail Support", "HC", "security@harbor.example", "Your sign-in code", "Verification code: 482913. Use it to finish signing in…"],
+  ["Sam Patel", "HideMail Support", "SP", "sam@patel.example", "Re: Q4 report draft", "Looks great. Two small notes on the budget section…"],
+  ["Kite Airlines", "HideMail", "KA", "hello@kite.example", "Check-in is open for your flight", "Lisbon · Saturday at 7:05 AM · Seat 14A…"],
+  ["Ava Chen", "HideMail", "AC", "ava@chen.example", "Photos from Saturday", "Here are the best ones from the beach…"],
+  ["Maple & Co.", "HideMail", "MC", "orders@maple.example", "Your order has shipped", "It's on its way and should arrive by Tuesday…"],
+  ["Jonas Berg", "HideMail", "JB", "jonas@berg.example", "Dinner on Friday?", "We found a new place near the river…"],
+  ["Studio Weekly", "HideMail Support", "SW", "news@studio.example", "This week at the studio", "Three new projects, a team photo and…"],
+  ["Priya Nair", "HideMail Support", "PN", "priya@nair.example", "Contract signed", "All set. I've attached the countersigned copy…"],
+  ["City Library", "HideMail", "CL", "loans@library.example", "Your books are due next week", "Renew them online or at any branch…"]
 ] as $mail
 | [
   ["Lena Ortiz", "LO", "lena@ortiz.example", "Ortiz Studio", "Ortiz Studio · Architect"],

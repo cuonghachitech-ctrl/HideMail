@@ -9,7 +9,7 @@
 # passphrase in RPM_SIGNING_PASSPHRASE. Only release tags pass them, from the
 # rpm-release environment (resources/rpm/README.md). Without a key, as in
 # pull requests, a throwaway key signs instead, so every run checks signing,
-# the repository and signed installs the same way. FLECTAR_REQUIRE_SIGNING_KEY=1,
+# the repository and signed installs the same way. HIDEMAIL_REQUIRE_SIGNING_KEY=1,
 # set for release tags, refuses to fall back.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ if (($# < 2)); then
 fi
 out=$1
 shift
-repo_url=${FLECTAR_RPM_REPO_URL:-https://flectar.github.io/mail/rpm}
+repo_url=${HIDEMAIL_RPM_REPO_URL:-https://hidemail.github.io/mail/rpm}
 
 GNUPGHOME=$(mktemp -d)
 export GNUPGHOME
@@ -28,14 +28,14 @@ passphrase_file="$GNUPGHOME/passphrase"
 if [[ -n "${RPM_SIGNING_KEY:-}" ]]; then
   gpg --batch --quiet --import <<<"$RPM_SIGNING_KEY"
   printf '%s' "${RPM_SIGNING_PASSPHRASE:-}" >"$passphrase_file"
-elif [[ "${FLECTAR_REQUIRE_SIGNING_KEY:-0}" == 1 ]]; then
+elif [[ "${HIDEMAIL_REQUIRE_SIGNING_KEY:-0}" == 1 ]]; then
   echo "RPM_SIGNING_KEY is required to sign a release." >&2
   exit 1
 else
   echo "::notice::No RPM signing key; signing with a throwaway key."
   head -c 32 /dev/urandom | base64 >"$passphrase_file"
   gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$passphrase_file" \
-    --quick-gen-key "Flectar Mail throwaway test key <noreply@flectar.com>" rsa4096 sign 1d
+    --quick-gen-key "HideMail throwaway test key <noreply@example.com>" rsa4096 sign 1d
 fi
 fingerprint=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')
 sign_args="--batch --pinentry-mode loopback --passphrase-file $passphrase_file"
@@ -51,7 +51,7 @@ for package in "$@"; do
     "$out/$name" >/dev/null
 done
 
-key="$out/RPM-GPG-KEY-flectar-mail"
+key="$out/RPM-GPG-KEY-hidemail"
 gpg --batch --armor --export "$fingerprint" >"$key"
 # Check every package against the exported key, in an empty RPM database.
 rpmdb=$(mktemp -d)
@@ -69,13 +69,13 @@ gpg $sign_args --local-user "$fingerprint" --armor --detach-sign "$out/repodata/
 cp "$key" "$out/repodata/repomd.xml.key"
 gpg --batch --verify "$out/repodata/repomd.xml.asc" "$out/repodata/repomd.xml"
 
-cat >"$out/flectar-mail.repo" <<EOF
-[flectar-mail]
-name=Flectar Mail
+cat >"$out/hidemail.repo" <<EOF
+[hidemail]
+name=HideMail
 baseurl=$repo_url
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=$repo_url/RPM-GPG-KEY-flectar-mail
+gpgkey=$repo_url/RPM-GPG-KEY-hidemail
 EOF
 printf 'Built the repository in %s, signed by %s\n' "$out" "$fingerprint"

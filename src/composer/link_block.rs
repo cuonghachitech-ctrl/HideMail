@@ -1,11 +1,11 @@
 //! The block of links a message carries after what's written, in HTML and plain text, and
 //! what a draft keeps in it to reopen as the files.
 
-use flectar_mail_core::links::SharedLink;
+use hidemail_core::links::SharedLink;
 
 /// The attribute on the block, and the one each link in a draft keeps its details in.
-const BLOCK_MARK: &str = "data-flectar-links";
-const LINK_MARK: &str = "data-flectar-link";
+const BLOCK_MARK: &str = "data-hidemail-links";
+const LINK_MARK: &str = "data-hidemail-link";
 
 /// The words a block of links reads with, in the app's language.
 pub(super) struct BlockWords {
@@ -198,7 +198,7 @@ mod tests {
         assert!(sent.contains("(1.5 GB, available until [2026-12-14], password protected)"));
         assert!(sent.contains("(1.5 GB)"));
         // A sent message keeps no mark and no details, and never the password.
-        assert!(!sent.contains("data-flectar"));
+        assert!(!sent.contains("data-hidemail"));
         assert!(!sent.contains("secret"));
         assert_eq!(take_block(&sent).1.len(), 0);
         assert_eq!(

@@ -1,7 +1,7 @@
 //! Visible sidebar projection and batched, retained Slint model updates.
 use super::*;
 use crate::mail_scope::category_role;
-use flectar_mail_core::autolabel::Category;
+use hidemail_core::autolabel::Category;
 
 pub(super) type SidebarModel = crate::retained_model::RetainedModel<SidebarRow>;
 const MAX_ANIMATED_SIDEBAR_ROWS: usize = 256;
@@ -395,7 +395,7 @@ pub(super) fn refresh_sidebar_with_motion(state: &Rc<RefCell<InboxState>>, anima
 /// collapsed nested label adds the labels it hides, as folders do.
 fn set_label_badges(
     rows: &mut [SidebarRow],
-    labels: &[flectar_mail_core::models::Label],
+    labels: &[hidemail_core::models::Label],
     badges: &SidebarBadges,
 ) {
     let own = |id: i64| badges.labels.get(&id).copied().unwrap_or(0);
@@ -1005,7 +1005,7 @@ mod tests {
 
     #[test]
     fn label_rows_show_their_unread_mail_and_collapsed_ones_what_they_hide() {
-        use flectar_mail_core::models::Label;
+        use hidemail_core::models::Label;
         let label = |id, name: &str, owner_account_id| Label {
             id,
             name: name.into(),
@@ -2246,7 +2246,7 @@ mod interaction_tests {
                 let mut pixels =
                     vec![slint::Rgb8Pixel::default(); (size.width * size.height) as usize];
                 renderer.render(&mut pixels, size.width as usize);
-                if let Some(directory) = std::env::var_os("FLECTAR_SIDEBAR_TEST_SCREENSHOTS") {
+                if let Some(directory) = std::env::var_os("HIDEMAIL_SIDEBAR_TEST_SCREENSHOTS") {
                     let directory = PathBuf::from(directory);
                     std::fs::create_dir_all(&directory).unwrap();
                     let bytes: Vec<u8> = pixels.iter().flat_map(|p| [p.r, p.g, p.b]).collect();

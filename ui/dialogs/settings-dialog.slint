@@ -209,7 +209,7 @@ component StorageUsageCard inherits Rectangle {
         width: parent.width - 40px;
         height: max(22px, self.preferred-height);
         text: root.loading && !root.loaded ? @tr("Calculating local storage…")
-            : root.loaded ? @tr("{} used by Flectar Mail", root.total)
+            : root.loaded ? @tr("{} used by HideMail", root.total)
             : root.error == "failed" ? @tr("Storage usage could not be calculated. Try again.")
             : @tr("Open Storage to calculate local usage.");
         color: root.secondary-text;
@@ -311,7 +311,7 @@ component StorageUsageCard inherits Rectangle {
     }
 }
 
-// Paid Flectar services. One that is still planned is previewed without
+// Paid HideMail services. One that is still planned is previewed without
 // implying anything is connected; one that is `available` opens its settings.
 component ServicePreviewCard inherits Rectangle {
     in property <bool> compact: false;
@@ -749,12 +749,12 @@ export component SettingsDialog inherits Rectangle {
     callback load_storage_usage();
     pure callback settings-search-matches(string, string) -> bool;
     callback open-link(string);
-    // Flectar Base services are previewed in the Services page until the
-    // base.flectar.com integration ships; enabling this exposes sign-in.
-    in property <bool> flectar-services-available: false;
-    callback start_flectar_sign_in();
+    // HideMail Base services are previewed in the Services page until the
+    // base.github.com/cuonghachitech-ctrl/HideMail integration ships; enabling this exposes sign-in.
+    in property <bool> hidemail-services-available: false;
+    callback start_hidemail_sign_in();
 
-    // Flectar Mail Sync's confirmation before deleting it everywhere.
+    // HideMail Sync's confirmation before deleting it everywhere.
     private property <bool> sync-delete-confirmation: false;
     // And before removing a device: which one.
     private property <bool> sync-remove-confirmation: false;
@@ -934,9 +934,9 @@ export component SettingsDialog inherits Rectangle {
         && (SystemNotifications.availability == "denied" || SystemNotifications.availability == "refused"
             || SystemNotifications.availability == "unavailable");
     private property <string> notifications-blocked-text: SystemNotifications.availability == "denied"
-        ? @tr("Notifications from Flectar Mail are turned off in your system settings.")
+        ? @tr("Notifications from HideMail are turned off in your system settings.")
         : SystemNotifications.availability == "refused"
-        ? @tr("macOS doesn't allow notifications from Flectar Mail where it is now. Move it to the Applications folder, then open it again.")
+        ? @tr("macOS doesn't allow notifications from HideMail where it is now. Move it to the Applications folder, then open it again.")
         : @tr("This system has no notification service running, so notifications can't be shown.");
     private property <bool> notifications-settings-offered: SystemNotifications.availability == "denied"
         && SystemNotifications.settings-openable;
@@ -948,24 +948,24 @@ export component SettingsDialog inherits Rectangle {
     // notifications and the app icon's count show.
     // What the last check for a new version found (src/updates.rs).
     private property <string> update-status: Updates.version != ""
-        ? @tr("Flectar Mail {} is out.", Updates.version)
+        ? @tr("HideMail {} is out.", Updates.version)
         : Updates.checking ? @tr("Checking for a new version…")
-        : Updates.failed ? @tr("GitHub couldn't be reached. Flectar Mail tries again later.")
-        : Updates.current ? @tr("Flectar Mail is up to date.")
-        : @tr("Flectar Mail checks soon after it starts.");
+        : Updates.failed ? @tr("GitHub couldn't be reached. HideMail tries again later.")
+        : Updates.current ? @tr("HideMail is up to date.")
+        : @tr("HideMail checks soon after it starts.");
     private property <bool> background-checks-noted: SystemNotifications.background-checks != ""
         && (root.notifications_enabled || root.unread_badge_enabled) && !root.notifications-blocked;
     private property <string> background-checks-text: AppIcon.platform == "android"
         ? (SystemNotifications.background-checks == "off"
-            ? @tr("Android restricts Flectar Mail in the background, so new mail shows up only while the app is open.")
+            ? @tr("Android restricts HideMail in the background, so new mail shows up only while the app is open.")
             : SystemNotifications.background-checks == "low-power"
-            ? @tr("Battery Saver pauses checking for new mail while Flectar Mail is in the background.")
-            : @tr("Flectar Mail checks for new mail about every 15 minutes in the background, and less often while your phone is idle."))
+            ? @tr("Battery Saver pauses checking for new mail while HideMail is in the background.")
+            : @tr("HideMail checks for new mail about every 15 minutes in the background, and less often while your phone is idle."))
         : SystemNotifications.background-checks == "off"
-        ? @tr("Background App Refresh is off for Flectar Mail, so new mail shows up only while the app is open.")
+        ? @tr("Background App Refresh is off for HideMail, so new mail shows up only while the app is open.")
         : SystemNotifications.background-checks == "low-power"
-        ? @tr("Low Power Mode pauses checking for new mail while Flectar Mail is in the background.")
-        : @tr("iOS decides how often Flectar Mail checks for new mail in the background, so notifications can arrive late.");
+        ? @tr("Low Power Mode pauses checking for new mail while HideMail is in the background.")
+        : @tr("iOS decides how often HideMail checks for new mail in the background, so notifications can arrive late.");
     private property <int> language-index: root.language_mode == "en" ? 1
         : root.language_mode == "es" ? 2
         : root.language_mode == "tr" ? 3
@@ -1031,8 +1031,8 @@ export component SettingsDialog inherits Rectangle {
             : section == "Agents"
             ? @tr("ai agents assistant local model llm mcp model context protocol automation connected apps access activity")
             : section == "Services"
-            ? @tr("services flectar base account sign in subscription paid sync devices business email custom domain mailbox")
-            : @tr("about version credits contributors license flectar") + " " + @tr("Privacy policy")
+            ? @tr("services hidemail base account sign in subscription paid sync devices business email custom domain mailbox")
+            : @tr("about version credits contributors license hidemail") + " " + @tr("Privacy policy")
                 + (root.privacy-consent-withdrawable ? " " + @tr("Withdraw consent…") : "")
                 + (Updates.offered ? " " + @tr("updates new version release download check") : "");
         return root.settings-search-matches(terms, root.settings-search-query);
@@ -1787,7 +1787,7 @@ export component SettingsDialog inherits Rectangle {
                                     SettingsSelectRow {
                                         compact: root.compact;
                                         title: @tr("Display language");
-                                        description: root.language_mode == "system" ? @tr("Follow your device language when a translation is available.") : @tr("Choose the language used throughout Flectar Mail.");
+                                        description: root.language_mode == "system" ? @tr("Follow your device language when a translation is available.") : @tr("Choose the language used throughout HideMail.");
                                         choices: root.language-options;
                                         selected-index: root.language-index;
                                         title-color: root.body-text;
@@ -2131,7 +2131,7 @@ export component SettingsDialog inherits Rectangle {
                                         SettingsSwitchRow {
                                             compact: root.compact;
                                             title: @tr("Show tray icon");
-                                            description: @tr("Keeps a Flectar Mail icon in the system tray with the unread count.");
+                                            description: @tr("Keeps a HideMail icon in the system tray with the unread count.");
                                             // Two-way, so the app can correct the switch after a toggle.
                                             checked <=> root.show_tray_icon;
                                             enabled: !root.tray_busy;
@@ -2145,8 +2145,8 @@ export component SettingsDialog inherits Rectangle {
                                         compact: root.compact;
                                         title: root.tray_supported ? @tr("Minimize to tray on close") : @tr("Keep running in the background");
                                         description: root.tray_supported
-                                            ? @tr("Closing the window hides Flectar Mail while mail continues syncing. Quit from the tray menu stops the app.")
-                                            : @tr("Closing the window hides Flectar Mail while mail continues syncing. Open Flectar Mail again to bring its window back.");
+                                            ? @tr("Closing the window hides HideMail while mail continues syncing. Quit from the tray menu stops the app.")
+                                            : @tr("Closing the window hides HideMail while mail continues syncing. Open HideMail again to bring its window back.");
                                         checked <=> root.close_to_tray;
                                         enabled: !root.tray_busy;
                                         title-color: root.body-text;
@@ -2159,7 +2159,7 @@ export component SettingsDialog inherits Rectangle {
                                         SettingsSwitchRow {
                                             compact: root.compact;
                                             title: @tr("Start automatically");
-                                            description: @tr("Opens Flectar Mail when you sign in. It's also listed in your system's startup apps.");
+                                            description: @tr("Opens HideMail when you sign in. It's also listed in your system's startup apps.");
                                             checked <=> root.launch_at_login;
                                             title-color: root.body-text;
                                             description-color: root.faint-text;
@@ -2169,7 +2169,7 @@ export component SettingsDialog inherits Rectangle {
                                         SettingsSwitchRow {
                                             compact: root.compact;
                                             title: root.tray_supported ? @tr("Start minimized to tray") : @tr("Start in the background");
-                                            description: @tr("When Flectar Mail starts automatically, its window stays closed while mail syncs. Opening it yourself always shows the window.");
+                                            description: @tr("When HideMail starts automatically, its window stays closed while mail syncs. Opening it yourself always shows the window.");
                                             checked <=> root.start_minimized;
                                             // Only a start at sign-in stays in the tray; the
                                             // choice is kept while that is off.
@@ -2202,17 +2202,17 @@ export component SettingsDialog inherits Rectangle {
                                                 }
                                                 Text {
                                                     height: max(17px, self.preferred-height);
-                                                    text: DefaultEmailApp.status == "default" ? @tr("Email links in browsers and other apps open in Flectar Mail.")
-                                                        : DefaultEmailApp.status == "system-settings" ? @tr("To open email links from browsers and other apps here, choose Flectar Mail for email in your system's default apps.")
-                                                        : DefaultEmailApp.status == "not-installed" ? @tr("Add Flectar Mail to your applications menu to open email links from browsers and other apps here.")
-                                                        : @tr("Open email links from browsers and other apps in Flectar Mail.");
+                                                    text: DefaultEmailApp.status == "default" ? @tr("Email links in browsers and other apps open in HideMail.")
+                                                        : DefaultEmailApp.status == "system-settings" ? @tr("To open email links from browsers and other apps here, choose HideMail for email in your system's default apps.")
+                                                        : DefaultEmailApp.status == "not-installed" ? @tr("Add HideMail to your applications menu to open email links from browsers and other apps here.")
+                                                        : @tr("Open email links from browsers and other apps in HideMail.");
                                                     color: root.faint-text;
                                                     font-size: TypeScale.caption;
                                                     wrap: word-wrap;
                                                 }
                                                 Text {
                                                     height: max(17px, self.preferred-height);
-                                                    text: DefaultEmailApp.status == "not-default" && AppIcon.platform == "windows" ? @tr("Opens Default apps in Windows Settings, where you choose Flectar Mail.")
+                                                    text: DefaultEmailApp.status == "not-default" && AppIcon.platform == "windows" ? @tr("Opens Default apps in Windows Settings, where you choose HideMail.")
                                                         : DefaultEmailApp.status == "not-default" && AppIcon.platform == "macos" ? @tr("macOS asks you to confirm the change.")
                                                         : DefaultEmailApp.status == "not-installed" ? @tr("Run the AppImage with --integrate, or add it with your AppImage manager.")
                                                         : @tr("Links fill in a new message for you to review; files are never attached from them.");
@@ -2318,7 +2318,7 @@ export component SettingsDialog inherits Rectangle {
                                     SettingsSelectRow {
                                         compact: root.compact;
                                         title: @tr("Renderer");
-                                        description: RendererSettings.gpu-supported ? @tr("Changes take effect after restarting Flectar Mail.") : @tr("GPU mode is unavailable in this build.");
+                                        description: RendererSettings.gpu-supported ? @tr("Changes take effect after restarting HideMail.") : @tr("GPU mode is unavailable in this build.");
                                         choices: RendererSettings.gpu-supported ? [@tr("CPU — Low Memory"), @tr("GPU — WGPU")] : [@tr("CPU — Low Memory")];
                                         selected-index: RendererSettings.gpu-supported && RendererSettings.preferred == "gpu" ? 1 : 0;
                                         title-color: root.body-text;
@@ -2584,7 +2584,7 @@ export component SettingsDialog inherits Rectangle {
                                     Text { text: @tr("Blocked senders"); color: root.heading; font-size: TypeScale.subtitle; font-weight: 700; wrap: word-wrap; }
                                     Text {
                                         height: self.preferred-height;
-                                        text: @tr("Their mail goes to Spam when Flectar Mail receives it. Block a sender from the menu of one of their messages.");
+                                        text: @tr("Their mail goes to Spam when HideMail receives it. Block a sender from the menu of one of their messages.");
                                         color: root.faint-text;
                                         font-size: TypeScale.caption;
                                         wrap: word-wrap;
@@ -2702,7 +2702,7 @@ export component SettingsDialog inherits Rectangle {
                             SettingsPageTitle { label: @tr("Rules"); title-color: root.title-color; }
                             Text {
                                 height: max(root.compact ? 86px : 51px, self.preferred-height);
-                                text: @tr("Rules sort new mail as it arrives in an Inbox, trying them from the top. Where the server can run a rule, it does, so the rule works while Flectar Mail is closed. Other rules run while Flectar Mail is open.");
+                                text: @tr("Rules sort new mail as it arrives in an Inbox, trying them from the top. Where the server can run a rule, it does, so the rule works while HideMail is closed. Other rules run while HideMail is open.");
                                 color: root.secondary-text;
                                 font-size: TypeScale.secondary;
                                 wrap: word-wrap;
@@ -2720,18 +2720,18 @@ export component SettingsDialog inherits Rectangle {
                                         col: 0;
                                         horizontal-stretch: 1;
                                         vertical-alignment: center;
-                                        text: notice.kind == "run-before" ? @tr("The server for {} runs your filter script “{}”. Flectar Mail can run its rules there too, before that script, so they work while Flectar Mail is closed.", notice.account, notice.detail)
-                                            : notice.kind == "others" && notice.has-rules ? @tr("The server for {} runs rules saved on another device, so the rules here run while Flectar Mail is open.", notice.account)
+                                        text: notice.kind == "run-before" ? @tr("The server for {} runs your filter script “{}”. HideMail can run its rules there too, before that script, so they work while HideMail is closed.", notice.account, notice.detail)
+                                            : notice.kind == "others" && notice.has-rules ? @tr("The server for {} runs rules saved on another device, so the rules here run while HideMail is open.", notice.account)
                                             : notice.kind == "others" ? @tr("The server for {} runs rules saved on another device.", notice.account)
-                                            : notice.kind == "edited" ? @tr("The script Flectar Mail keeps on the server for {} was changed elsewhere, so the rules here run while Flectar Mail is open.", notice.account)
-                                            : notice.kind == "allow" && notice.detail == "google" && !notice.has-rules ? @tr("Gmail still runs filters Flectar Mail put there for {}. Google asks you to let Flectar Mail change Gmail settings again, so it can remove them.", notice.account)
-                                            : notice.kind == "allow" && !notice.has-rules ? @tr("Outlook still runs inbox rules Flectar Mail put there for {}. Microsoft asks you to let Flectar Mail change Outlook settings again, so it can remove them.", notice.account)
-                                            : notice.kind == "allow" && notice.detail == "google" ? @tr("Gmail can run some of these rules for {}, so they work while Flectar Mail is closed. Google asks you to let Flectar Mail change Gmail settings first.", notice.account)
-                                            : notice.kind == "allow" ? @tr("Outlook can run some of these rules for {}, so they work while Flectar Mail is closed. Microsoft asks you to let Flectar Mail change Outlook settings and see your folders first.", notice.account)
-                                            : notice.kind == "changed" && notice.has-rules ? @tr("The rules Flectar Mail put on the server for {} were changed elsewhere, so the rules here run while Flectar Mail is open.", notice.account)
-                                            : notice.kind == "changed" ? @tr("The rules Flectar Mail put on the server for {} were changed elsewhere.", notice.account)
-                                            : notice.kind == "alongside" && notice.detail == "google" ? @tr("Your own Gmail filters for {} move some mail out of the Inbox. Flectar Mail can run its rules on Gmail too, so they work while it's closed, but Gmail would then run them on that mail as well.", notice.account)
-                                            : notice.kind == "alongside" ? @tr("Your own Outlook rules for {} move some mail without stopping the rules after them. Flectar Mail can run its rules on Outlook too, so they work while it's closed, but Outlook would then run them on that mail as well.", notice.account)
+                                            : notice.kind == "edited" ? @tr("The script HideMail keeps on the server for {} was changed elsewhere, so the rules here run while HideMail is open.", notice.account)
+                                            : notice.kind == "allow" && notice.detail == "google" && !notice.has-rules ? @tr("Gmail still runs filters HideMail put there for {}. Google asks you to let HideMail change Gmail settings again, so it can remove them.", notice.account)
+                                            : notice.kind == "allow" && !notice.has-rules ? @tr("Outlook still runs inbox rules HideMail put there for {}. Microsoft asks you to let HideMail change Outlook settings again, so it can remove them.", notice.account)
+                                            : notice.kind == "allow" && notice.detail == "google" ? @tr("Gmail can run some of these rules for {}, so they work while HideMail is closed. Google asks you to let HideMail change Gmail settings first.", notice.account)
+                                            : notice.kind == "allow" ? @tr("Outlook can run some of these rules for {}, so they work while HideMail is closed. Microsoft asks you to let HideMail change Outlook settings and see your folders first.", notice.account)
+                                            : notice.kind == "changed" && notice.has-rules ? @tr("The rules HideMail put on the server for {} were changed elsewhere, so the rules here run while HideMail is open.", notice.account)
+                                            : notice.kind == "changed" ? @tr("The rules HideMail put on the server for {} were changed elsewhere.", notice.account)
+                                            : notice.kind == "alongside" && notice.detail == "google" ? @tr("Your own Gmail filters for {} move some mail out of the Inbox. HideMail can run its rules on Gmail too, so they work while it's closed, but Gmail would then run them on that mail as well.", notice.account)
+                                            : notice.kind == "alongside" ? @tr("Your own Outlook rules for {} move some mail without stopping the rules after them. HideMail can run its rules on Outlook too, so they work while it's closed, but Outlook would then run them on that mail as well.", notice.account)
                                             : @tr("The rules couldn't go to the server for {}. {}", notice.account, notice.detail);
                                         color: root.body-text;
                                         font-size: TypeScale.secondary;
@@ -2924,7 +2924,7 @@ export component SettingsDialog inherits Rectangle {
                             }
                             Text {
                                 height: max(root.compact ? 52px : 34px, self.preferred-height);
-                                text: @tr("Flectar Mail empties them while it's open, counting from when mail went into each folder. Gmail and Outlook.com empty both after 30 days themselves.");
+                                text: @tr("HideMail empties them while it's open, counting from when mail went into each folder. Gmail and Outlook.com empty both after 30 days themselves.");
                                 color: root.secondary-text;
                                 font-size: TypeScale.secondary;
                                 wrap: word-wrap;
@@ -3535,7 +3535,7 @@ export component SettingsDialog inherits Rectangle {
                                                 control-shift: drop-target.switch-shift;
                                                 description: account.check_interval == "manual"
                                                     ? @tr("Off while the account checks only when you ask.")
-                                                    : @tr("The server tells Flectar Mail of new mail as soon as it arrives.");
+                                                    : @tr("The server tells HideMail of new mail as soon as it arrives.");
                                                 checked: account.push && account.check_interval != "manual";
                                                 enabled: account.check_interval != "manual";
                                                 title-color: root.body-text;
@@ -3564,8 +3564,8 @@ export component SettingsDialog inherits Rectangle {
                                                 compact: root.compact;
                                                 title: @tr("Sent copies");
                                                 compact-description-height: 51px;
-                                                description: @tr("Choose who saves sent mail. Use Flectar Mail if your server does not save a copy.");
-                                                choices: [@tr("Provider default"), @tr("Server saves a copy"), @tr("Flectar Mail saves a copy")];
+                                                description: @tr("Choose who saves sent mail. Use HideMail if your server does not save a copy.");
+                                                choices: [@tr("Provider default"), @tr("Server saves a copy"), @tr("HideMail saves a copy")];
                                                 selected-index: account.sent_copy_policy == "server" ? 1 : account.sent_copy_policy == "client" ? 2 : 0;
                                                 title-color: root.body-text;
                                                 description-color: root.faint-text;
@@ -3632,7 +3632,7 @@ export component SettingsDialog inherits Rectangle {
                                                 compact-description-height: 51px;
                                                 description: account.keep_on_server == "untilDeleted" ? @tr("Mail you delete here is removed from the server too.")
                                                     : account.keep_on_server == "untilDownloaded" ? @tr("Mail is removed from the server once it's on this device.")
-                                                    : account.keep_on_server == "always" ? @tr("Flectar Mail never removes mail from the server.")
+                                                    : account.keep_on_server == "always" ? @tr("HideMail never removes mail from the server.")
                                                     : @tr("Mail is removed after this time, or once deleted here.");
                                                 choices: root.keep-on-server-options;
                                                 selected-index: root.keep-on-server-index(account.keep_on_server);
@@ -3948,7 +3948,7 @@ export component SettingsDialog inherits Rectangle {
                             SettingsPageTitle { label: @tr("Storage"); title-color: root.title-color; }
                             Text {
                                 height: max(root.compact ? 34px : 20px, self.preferred-height);
-                                text: @tr("See what Flectar Mail stores locally and manage the data on this device.");
+                                text: @tr("See what HideMail stores locally and manage the data on this device.");
                                 color: root.secondary-text;
                                 font-size: TypeScale.secondary;
                                 vertical-alignment: center;
@@ -4037,7 +4037,7 @@ export component SettingsDialog inherits Rectangle {
                         content-width: self.visible-width;
                         VerticalBox { x: root.compact ? 16px : max(24px, (notifications-scroll.visible-width - 920px) / 2); width: root.compact ? notifications-scroll.visible-width - 32px : min(920px, notifications-scroll.visible-width - 48px); padding-top: root.compact ? LayoutMetrics.compact-header-height + 16px : 28px; padding-bottom: 32px; spacing: 10px;
                             SettingsPageTitle { label: @tr("Notifications"); title-color: root.title-color; }
-                            Text { height: max(20px, self.preferred-height); text: @tr("Choose how Flectar Mail gets your attention."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
+                            Text { height: max(20px, self.preferred-height); text: @tr("Choose how HideMail gets your attention."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
                             Rectangle {
                                 height: max(root.compact ? 228px : 152px, self.preferred-height);
                                 vertical-stretch: 0;
@@ -4235,7 +4235,7 @@ export component SettingsDialog inherits Rectangle {
                                 ShortcutRow { title: @tr("Go to last tab"); keys: [Shortcuts.last-tab]; title-color: root.body-text; separator-color: root.faint-text; }
                             }
                             if WindowChrome.platform == "linux" : ShortcutSection { vertical-stretch: 0; title: @tr("General"); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading;
-                                ShortcutRow { title: @tr("Quit Flectar Mail"); keys: [Shortcuts.quit]; title-color: root.body-text; separator-color: root.faint-text; }
+                                ShortcutRow { title: @tr("Quit HideMail"); keys: [Shortcuts.quit]; title-color: root.body-text; separator-color: root.faint-text; }
                             }
                         }
                     }
@@ -4312,29 +4312,29 @@ export component SettingsDialog inherits Rectangle {
                             spacing: 12px;
 
                             SettingsPageTitle { label: @tr("Services"); title-color: root.title-color; }
-                            Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("Optional paid services from Flectar. Flectar Mail stays free and works without them."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
+                            Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("Optional paid services from HideMail. HideMail stays free and works without them."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
 
                             Rectangle {
                                 height: account-note.y + account-note.height + (root.compact ? 70px : 22px);
                                 vertical-stretch: 0;
-                                account-card := SettingsCard { title: @tr("Flectar account"); description: @tr("Not signed in"); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
+                                account-card := SettingsCard { title: @tr("HideMail account"); description: @tr("Not signed in"); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 Image { x: 20px; y: account-note.y + (account-note.height - self.height) / 2; width: LayoutMetrics.icon-size; height: LayoutMetrics.icon-size; source: @image-url("../icons/lucide/outline/lock.svg"); colorize: root.accent; image-fit: contain; accessible-role: none; }
-                                account-note := Text { x: 48px; y: account-card.content-y + 14px; width: root.compact ? parent.width - 68px : sign-in-button.x - 70px; height: max(root.compact ? 68px : 42px, self.preferred-height); text: @tr("A Flectar account is only needed for business email. Flectar Mail Sync works without one. Learn more at flectar.com/mail."); color: root.secondary-text; font-size: TypeScale.caption; wrap: word-wrap; vertical-alignment: center; }
+                                account-note := Text { x: 48px; y: account-card.content-y + 14px; width: root.compact ? parent.width - 68px : sign-in-button.x - 70px; height: max(root.compact ? 68px : 42px, self.preferred-height); text: @tr("A HideMail account is only needed for business email. HideMail Sync works without one. Learn more at github.com/cuonghachitech-ctrl/HideMail."); color: root.secondary-text; font-size: TypeScale.caption; wrap: word-wrap; vertical-alignment: center; }
                                 // Phones say sign-in is coming in a line of text that can wrap,
                                 // since the disabled button can't fit the label in some languages.
                                 sign-in-button := Button {
-                                    visible: !root.compact || root.flectar-services-available;
+                                    visible: !root.compact || root.hidemail-services-available;
                                     x: root.compact ? 20px : parent.width - self.width - 20px;
                                     y: root.compact ? account-note.y + account-note.height + 18px : account-note.y + (account-note.height - self.height) / 2;
                                     width: root.compact ? parent.width - 40px : max(210px, self.content-width);
-                                    text: root.flectar-services-available ? @tr("Sign in with Flectar") : @tr("Sign-in coming soon");
+                                    text: root.hidemail-services-available ? @tr("Sign in with HideMail") : @tr("Sign-in coming soon");
                                     icon: @image-url("../icons/lucide/outline/browser.svg");
                                     has-icon: true;
-                                    primary: root.flectar-services-available;
-                                    enabled: root.flectar-services-available;
-                                    clicked => { root.start_flectar_sign_in(); }
+                                    primary: root.hidemail-services-available;
+                                    enabled: root.hidemail-services-available;
+                                    clicked => { root.start_hidemail_sign_in(); }
                                 }
-                                if root.compact && !root.flectar-services-available : Text {
+                                if root.compact && !root.hidemail-services-available : Text {
                                     x: 20px;
                                     y: account-note.y + account-note.height + 18px;
                                     width: parent.width - 40px;
@@ -4352,17 +4352,17 @@ export component SettingsDialog inherits Rectangle {
                                 compact: root.compact;
                                 available: true;
                                 icon: @image-url("../icons/lucide/filled/cloud-sync.svg");
-                                title: @tr("Flectar Mail Sync");
+                                title: @tr("HideMail Sync");
                                 tagline: @tr("Your setup on every device");
                                 description: @tr("Connect your phone and computers once. Your accounts, preferences, templates, snoozes and reply reminders stay the same on all of them, and any of them sends your scheduled emails.");
                                 features: [
                                     @tr("Scheduled emails go out from any of your devices"),
                                     @tr("Snoozes, reply reminders and templates everywhere"),
                                     @tr("Mail accounts, profiles, signatures and preferences"),
-                                    @tr("End-to-end encrypted: not even Flectar Mail can read it"),
+                                    @tr("End-to-end encrypted: not even HideMail can read it"),
                                     @tr("No account needed: a recovery code restores it"),
                                 ];
-                                note: @tr("Your mail stays with your mail provider. Flectar Mail Sync carries your setup and sign-ins, and a scheduled message until it goes out.");
+                                note: @tr("Your mail stays with your mail provider. HideMail Sync carries your setup and sign-ins, and a scheduled message until it goes out.");
                                 surface: root.surface;
                                 card-border-color: root.border-subtle;
                                 heading: root.heading;
@@ -4379,11 +4379,11 @@ export component SettingsDialog inherits Rectangle {
                                 icon: @image-url("../icons/lucide/filled/building.svg");
                                 title: @tr("Business email");
                                 tagline: @tr("Mailboxes on your own domain");
-                                description: @tr("Professional addresses such as you@yourcompany.com, hosted by Flectar.");
+                                description: @tr("Professional addresses such as you@yourcompany.com, hosted by HideMail.");
                                 features: [
                                     @tr("Connect a domain you already own"),
                                     @tr("Create and manage mailboxes for your team"),
-                                    @tr("New mailboxes appear in Flectar Mail automatically"),
+                                    @tr("New mailboxes appear in HideMail automatically"),
                                 ];
                                 note: @tr("Billed per mailbox.");
                                 surface: root.surface;
@@ -4394,10 +4394,10 @@ export component SettingsDialog inherits Rectangle {
                                 faint-text: root.faint-text;
                                 accent: ServiceIconPalette.business;
                                 accent-soft: ServiceIconPalette.business.with-alpha(AppTheme.dark ? 0.16 : 0.10);
-                                learn-more => { root.open-link("https://flectar.com/mail"); }
+                                learn-more => { root.open-link("https://github.com/cuonghachitech-ctrl/HideMail"); }
                             }
 
-                            Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("Plans and prices will be announced on flectar.com/mail."); color: root.faint-text; font-size: TypeScale.caption; vertical-alignment: center; wrap: word-wrap; }
+                            Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("Plans and prices will be announced on github.com/cuonghachitech-ctrl/HideMail."); color: root.faint-text; font-size: TypeScale.caption; vertical-alignment: center; wrap: word-wrap; }
                         }
                     }
 
@@ -4415,7 +4415,7 @@ export component SettingsDialog inherits Rectangle {
                             spacing: 14px;
 
                             SettingsPageTitle { label: @tr("About"); title-color: root.title-color; }
-                            Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("Flectar Mail, its makers, and its community."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
+                            Text { height: max(root.compact ? 34px : 17px, self.preferred-height); text: @tr("HideMail, its makers, and its community."); color: root.secondary-text; font-size: TypeScale.secondary; vertical-alignment: center; wrap: word-wrap; }
 
                             Rectangle {
                                 height: about-version.y + about-version.height + (root.compact ? 31px : 18px);
@@ -4431,14 +4431,14 @@ export component SettingsDialog inherits Rectangle {
                                     height: 62px;
                                     source: AppIcon.logo(AppIcon.variant);
                                     image-fit: contain;
-                                    accessible-label: @tr("Flectar Mail logo");
+                                    accessible-label: @tr("HideMail logo");
                                 }
                                 about-name := Text {
                                     x: 20px;
                                     y: 104px;
                                     width: parent.width - 40px;
                                     height: max(28px, self.preferred-height);
-                                    text: @tr("Flectar Mail");
+                                    text: @tr("HideMail");
                                     color: root.title-color;
                                     font-size: TypeScale.display-large;
                                     font-weight: 600;
@@ -4474,7 +4474,7 @@ export component SettingsDialog inherits Rectangle {
                             if Updates.offered : Rectangle {
                                 height: updates-rows.y + updates-rows.height + 10px;
                                 vertical-stretch: 0;
-                                updates-card := SettingsCard { title: @tr("Updates"); description: @tr("Flectar Mail looks for new versions once a day."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
+                                updates-card := SettingsCard { title: @tr("Updates"); description: @tr("HideMail looks for new versions once a day."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 updates-rows := VerticalBox {
                                     x: 20px;
                                     y: updates-card.content-y + 8px;
@@ -4574,7 +4574,7 @@ export component SettingsDialog inherits Rectangle {
                             Rectangle {
                                 height: credits-links.y + credits-links.height + 10px;
                                 vertical-stretch: 0;
-                                credits-card := SettingsCard { title: @tr("Credits"); description: @tr("Built by Flectar with help from the open-source community."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
+                                credits-card := SettingsCard { title: @tr("Credits"); description: @tr("Built by HideMail with help from the open-source community."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 credits-links := VerticalBox {
                                     x: 20px;
                                     y: credits-card.content-y + 8px;
@@ -4583,15 +4583,15 @@ export component SettingsDialog inherits Rectangle {
                                     padding-bottom: 0px;
                                     spacing: 0px;
                                     SettingsLinkRow {
-                                        text: @tr("Flectar");
+                                        text: @tr("HideMail");
                                         description: @tr("Company website");
-                                        icon: @image-url("../../resources/app-icon/flectar-mail-masked.svg");
+                                        icon: @image-url("../../resources/app-icon/hidemail-masked.svg");
                                         colorize-icon: false;
                                         accent: root.accent;
                                         body-text: root.body-text;
                                         muted-text: root.faint-text;
                                         hover-background: root.accent-soft;
-                                        clicked => { root.open-link("https://flectar.com"); }
+                                        clicked => { root.open-link("https://github.com/cuonghachitech-ctrl/HideMail"); }
                                     }
                                     SettingsLinkRow {
                                         text: @tr("Open-source contributors");
@@ -4601,7 +4601,7 @@ export component SettingsDialog inherits Rectangle {
                                         body-text: root.body-text;
                                         muted-text: root.faint-text;
                                         hover-background: root.accent-soft;
-                                        clicked => { root.open-link("https://github.com/flectar/mail/graphs/contributors"); }
+                                        clicked => { root.open-link("https://github.com/cuonghachitech-ctrl/HideMail/graphs/contributors"); }
                                     }
                                 }
                             }
@@ -4609,7 +4609,7 @@ export component SettingsDialog inherits Rectangle {
                             Rectangle {
                                 height: privacy-links.y + privacy-links.height + 10px;
                                 vertical-stretch: 0;
-                                privacy-card := SettingsCard { title: @tr("Privacy"); description: @tr("How Flectar Mail handles your data."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
+                                privacy-card := SettingsCard { title: @tr("Privacy"); description: @tr("How HideMail handles your data."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 privacy-links := VerticalBox {
                                     x: 20px;
                                     y: privacy-card.content-y + 8px;
@@ -4619,7 +4619,7 @@ export component SettingsDialog inherits Rectangle {
                                     spacing: 0px;
                                     SettingsLinkRow {
                                         text: @tr("Privacy policy");
-                                        description: @tr("Read it on flectar.com");
+                                        description: @tr("Read it on github.com/cuonghachitech-ctrl/HideMail");
                                         icon: @image-url("../icons/lucide/outline/shield.svg");
                                         accent: root.accent;
                                         body-text: root.body-text;
@@ -4631,7 +4631,7 @@ export component SettingsDialog inherits Rectangle {
                                     if root.privacy-consent-withdrawable : Rectangle {
                                         height: root.compact ? withdraw-button.y + withdraw-button.height + 8px : max(withdraw-note.y + withdraw-note.height, withdraw-button.y + withdraw-button.height) + 8px;
                                         Image { x: 10px; y: withdraw-note.y + (withdraw-note.height - self.height) / 2; width: LayoutMetrics.icon-size; height: LayoutMetrics.icon-size; source: @image-url("../icons/lucide/outline/check-circle.svg"); colorize: root.accent; image-fit: contain; accessible-role: none; }
-                                        withdraw-note := Text { x: 48px; y: 10px; width: root.compact ? parent.width - 48px : withdraw-button.x - 68px; height: max(42px, self.preferred-height); text: @tr("You agreed to this policy when you started Flectar Mail. Withdrawing consent closes the app until you agree again."); color: root.secondary-text; font-size: TypeScale.caption; wrap: word-wrap; vertical-alignment: center; }
+                                        withdraw-note := Text { x: 48px; y: 10px; width: root.compact ? parent.width - 48px : withdraw-button.x - 68px; height: max(42px, self.preferred-height); text: @tr("You agreed to this policy when you started HideMail. Withdrawing consent closes the app until you agree again."); color: root.secondary-text; font-size: TypeScale.caption; wrap: word-wrap; vertical-alignment: center; }
                                         withdraw-button := Button { x: root.compact ? 0px : parent.width - self.width; y: root.compact ? withdraw-note.y + withdraw-note.height + 12px : withdraw-note.y + (withdraw-note.height - self.height) / 2; width: root.compact ? parent.width : max(170px, self.content-width); text: @tr("Withdraw consent…"); clicked => { root.withdraw_privacy_confirmation = true; } }
                                     }
                                 }
@@ -4639,7 +4639,7 @@ export component SettingsDialog inherits Rectangle {
 
                             Rectangle {
                                 height: license-notice.y + license-notice.height + (root.compact ? 50px : 38px);
-                                license-card := SettingsCard { title: @tr("License"); description: root.compact ? @tr("AGPL-3.0-only.") : @tr("Flectar Mail is released under the GNU Affero General Public License v3.0 only."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
+                                license-card := SettingsCard { title: @tr("License"); description: root.compact ? @tr("AGPL-3.0-only.") : @tr("HideMail is released under the GNU Affero General Public License v3.0 only."); surface: root.surface; card-border-color: root.border-subtle; heading: root.heading; secondary-text: root.faint-text; }
                                 license-notice := Text {
                                     x: 20px;
                                     y: license-card.content-y + 18px;
@@ -5514,7 +5514,7 @@ export component SettingsDialog inherits Rectangle {
             height: parent.height;
             open <=> root.delete_data_confirmation;
             title: @tr("Delete all local data?");
-            description: @tr("This removes every account, downloaded message, calendar, contact, preference, and credential stored by Flectar Mail on this device.");
+            description: @tr("This removes every account, downloaded message, calendar, contact, preference, and credential stored by HideMail on this device.");
             detail: LocalMailUi.account-id >= 0
                 ? @tr("Mail on this device and the mail of any POP3 account are stored only here and will be deleted. Mail and events on Gmail, Outlook, and IMAP servers will not be deleted.")
                 : root.has_device_mail
@@ -5540,7 +5540,7 @@ export component SettingsDialog inherits Rectangle {
             height: parent.height;
             open <=> root.withdraw_privacy_confirmation;
             title: @tr("Withdraw privacy consent?");
-            description: @tr("Flectar Mail will stop and show the privacy consent screen the next time you open it.");
+            description: @tr("HideMail will stop and show the privacy consent screen the next time you open it.");
             detail: @tr("Your local mail and settings stay on this device. You can delete them on the Storage page in Settings.");
             confirm-label: @tr("Withdraw consent");
             cancel-label: @tr("Cancel");
@@ -5732,7 +5732,7 @@ export component SettingsDialog inherits Rectangle {
             subject: root.sync-remove-name != "" ? root.sync-remove-name : @tr("Unnamed device");
             description: @tr("Removing a device stops it from reading anything new.");
             detail: SyncUi.synced-accounts == "" ? ""
-                : @tr("It may still be signed in to {}. If it's lost or not yours, change those passwords, and remove Flectar Mail's access in each account's security settings.", SyncUi.synced-accounts);
+                : @tr("It may still be signed in to {}. If it's lost or not yours, change those passwords, and remove HideMail's access in each account's security settings.", SyncUi.synced-accounts);
             confirm-label: @tr("Remove");
             icon: @image-url("../icons/lucide/outline/trash.svg");
             surface: root.surface;

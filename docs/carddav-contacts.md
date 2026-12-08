@@ -134,7 +134,7 @@ Before release, test against a disposable Nextcloud address book:
 
 1. Create a phone-only contact with an embedded photo, a structured name and
    address, two phone numbers, and an extension property.
-2. Connect Flectar and confirm the entry and photo appear. Add two emails and
+2. Connect HideMail and confirm the entry and photo appear. Add two emails and
    choose the preferred one. Check that the server href and UID are
    unchanged, every other property survives, and recipient suggestions offer
    the usable emails.

@@ -2,7 +2,7 @@
 //! screen it is opened from, which takes no input while Settings shows, and
 //! closing Settings shows that screen again.
 
-use flectar_mail::{
+use hidemail::{
     AccountRow, AppWindow, EmailRow, MailListEntry, MailListNavigation, MailNavigationTarget,
     MotionSettings, TabRow, TabsUi,
 };

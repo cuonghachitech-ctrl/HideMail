@@ -2,7 +2,7 @@
 //! XComponent Slint backend live in that host tree; this module only holds
 //! what the shared application needs at runtime.
 
-use flectar_mail_core::models::AppIcon;
+use hidemail_core::models::AppIcon;
 use std::{
     path::PathBuf,
     sync::{
@@ -18,13 +18,13 @@ pub(crate) const NAME: &str = "ohos";
 
 /// How the host reads the system's proxy settings; see
 /// [`configure_system_proxy`].
-pub use flectar_mail_core::net::proxy::SystemProxies;
+pub use hidemail_core::net::proxy::SystemProxies;
 
 /// Supply the reader of the system's proxy settings, before the first
 /// connection. The first reader counts.
 pub fn configure_system_proxy(reader: impl SystemProxies + 'static) {
     static CONFIGURED: std::sync::Once = std::sync::Once::new();
-    CONFIGURED.call_once(|| flectar_mail_core::net::proxy::set_system_source(reader));
+    CONFIGURED.call_once(|| hidemail_core::net::proxy::set_system_source(reader));
 }
 
 type MeteredRead = Box<dyn Fn() -> bool + Send + Sync>;
@@ -147,7 +147,7 @@ pub(crate) fn clipboard_html() -> Option<String> {
     CLIPBOARD_HTML.get().and_then(|reader| reader())
 }
 
-/// Whether this build may send people to the web checkout for Flectar Mail Sync.
+/// Whether this build may send people to the web checkout for HideMail Sync.
 /// HarmonyOS apps ship only through AppGallery, which requires Huawei's
 /// in-app purchases, so this build only shows what the group pays.
 pub(crate) fn sells_sync() -> bool {
@@ -166,14 +166,14 @@ pub fn configure_device_name(name: &str) {
     }
 }
 
-/// How this device appears in Flectar Mail Sync's device list: by its market
+/// How this device appears in HideMail Sync's device list: by its market
 /// name, as Android uses its model name, or else by the shared default.
-pub(crate) fn device_description() -> flectar_mail_core::device_sync::DeviceDescription {
+pub(crate) fn device_description() -> hidemail_core::device_sync::DeviceDescription {
     let name = match DEVICE_NAME.get() {
         Some(name) => name.clone(),
-        None => flectar_mail_core::device_sync::DeviceDescription::default().name,
+        None => hidemail_core::device_sync::DeviceDescription::default().name,
     };
-    flectar_mail_core::device_sync::DeviceDescription {
+    hidemail_core::device_sync::DeviceDescription {
         name,
         platform: "harmonyos".to_owned(),
     }

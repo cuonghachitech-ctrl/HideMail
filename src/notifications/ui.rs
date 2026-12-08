@@ -14,8 +14,8 @@ use crate::{
 };
 use chrono::TimeZone;
 #[cfg(any(desktop, background_checks))]
-use flectar_mail_core::EventReminder;
-use flectar_mail_core::models::MailGrouping;
+use hidemail_core::EventReminder;
+use hidemail_core::models::MailGrouping;
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,

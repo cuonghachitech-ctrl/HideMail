@@ -1,4 +1,4 @@
-//! Scanning a QR code with the camera, to pair devices in Flectar Mail Sync
+//! Scanning a QR code with the camera, to pair devices in HideMail Sync
 //! (platform/ios/QrScanner.m). iOS asks for camera access the first time.
 use crate::{QrScannerHost, ScanError, ScanFuture, ScanResult, ScanTexts};
 use std::ffi::{CStr, CString, c_char, c_int};
@@ -14,8 +14,8 @@ const CLOSED: c_int = 1;
 const DENIED: c_int = 2;
 
 unsafe extern "C" {
-    fn flectar_qr_can_scan() -> bool;
-    fn flectar_qr_scan(
+    fn hidemail_qr_can_scan() -> bool;
+    fn hidemail_qr_scan(
         hint: *const c_char,
         close: *const c_char,
         callback: extern "C" fn(*const c_char, c_int),
@@ -27,7 +27,7 @@ pub(super) struct IosQrScanner;
 impl QrScannerHost for IosQrScanner {
     fn available(&self) -> bool {
         // SAFETY: only asks AVFoundation whether there is a camera.
-        unsafe { flectar_qr_can_scan() }
+        unsafe { hidemail_qr_can_scan() }
     }
 
     fn scan(&self, texts: ScanTexts) -> ScanFuture {
@@ -37,7 +37,7 @@ impl QrScannerHost for IosQrScanner {
         let hint = CString::new(texts.hint).unwrap_or_default();
         let close = CString::new(texts.close).unwrap_or_default();
         // SAFETY: the scanner copies both strings before returning.
-        unsafe { flectar_qr_scan(hint.as_ptr(), close.as_ptr(), scanned) };
+        unsafe { hidemail_qr_scan(hint.as_ptr(), close.as_ptr(), scanned) };
         Box::pin(async move { receiver.await.unwrap_or(Ok(None)) })
     }
 }

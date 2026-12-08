@@ -40,7 +40,7 @@ impl Platform for Desktop {
     }
 }
 
-const SUBJECT: &str = "Your weekly traffic report for flectar.com and 14 more zones, \
+const SUBJECT: &str = "Your weekly traffic report for github.com/cuonghachitech-ctrl/HideMail and 14 more zones, \
                        with cache hit ratios, threats blocked and the top countries";
 
 #[test]

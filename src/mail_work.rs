@@ -1,6 +1,6 @@
 //! Bounded database work for interactive mail navigation and mutations.
 use super::*;
-use flectar_mail_core::models::{ActionKind, CancelledSend, KeptForSending};
+use hidemail_core::models::{ActionKind, CancelledSend, KeptForSending};
 
 #[derive(Clone)]
 struct PageRequest {
@@ -1411,9 +1411,9 @@ mod tests {
     /// notice puts back in Drafts, no longer scheduled.
     #[test]
     fn trash_asks_before_it_cancels_a_scheduled_send() {
-        use flectar_mail_core::accounts::credentials::DevelopmentFileCredentialStore;
-        use flectar_mail_core::db::repo;
-        use flectar_mail_core::models::{
+        use hidemail_core::accounts::credentials::DevelopmentFileCredentialStore;
+        use hidemail_core::db::repo;
+        use hidemail_core::models::{
             AccountSettings, Address, AuthKind, ConnectionSecurity, MailConnectionSettings,
             MailProtocol, Provider, QueueSendArgs, SaveDraftArgs, roles,
         };
@@ -1442,11 +1442,11 @@ mod tests {
         };
         let source = runtime
             .block_on(CoreMailSource::start(
-                flectar_mail_core::config::Paths::for_tests(dir.path()),
+                hidemail_core::config::Paths::for_tests(dir.path()),
                 Arc::new(DevelopmentFileCredentialStore::new(
                     dir.path().join("credentials.json"),
                 )),
-                Arc::new(flectar_mail_core::oauth::redirect::LoopbackRedirectBroker::default()),
+                Arc::new(hidemail_core::oauth::redirect::LoopbackRedirectBroker::default()),
             ))
             .unwrap();
         let core = source.file_core();

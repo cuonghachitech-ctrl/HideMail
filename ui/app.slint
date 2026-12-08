@@ -384,7 +384,7 @@ export global I18n {
         if (key == "Rule applied to {} messages.") { return @tr("Rule applied to one message." | "Rule applied to {0} messages." % round(argument.to-float()), argument); }
         if (key == "Cleanup preference saved.") { return @tr("Cleanup preference saved."); }
         if (key == "Could not save the cleanup preference: {}") { return @tr("Could not save the cleanup preference: {}", argument); }
-        if (key == "Allow Flectar Mail to change Outlook settings in your browser.") { return @tr("Allow Flectar Mail to change Outlook settings in your browser."); }
+        if (key == "Allow HideMail to change Outlook settings in your browser.") { return @tr("Allow HideMail to change Outlook settings in your browser."); }
         if (key == "Could not run the rules on the server: {}") { return @tr("Could not run the rules on the server: {}", argument); }
         if (key == "Notification preferences are active for this session.") { return @tr("Notification preferences are active for this session."); }
         if (key == "Notification preferences saved.") { return @tr("Notification preferences saved."); }
@@ -416,12 +416,12 @@ export global I18n {
         if (key == "Refused, outside what agents can do") { return @tr("Refused, outside what agents can do"); }
         if (key == "Failed") { return @tr("Failed"); }
         if (key == "Other apps") { return @tr("Other apps"); }
-        if (key == "In Claude Desktop, open Settings, Developer, Edit Config, and add flectar-mail to the mcpServers in that file. Then restart Claude Desktop.") { return @tr("In Claude Desktop, open Settings, Developer, Edit Config, and add flectar-mail to the mcpServers in that file. Then restart Claude Desktop."); }
+        if (key == "In Claude Desktop, open Settings, Developer, Edit Config, and add hidemail to the mcpServers in that file. Then restart Claude Desktop.") { return @tr("In Claude Desktop, open Settings, Developer, Edit Config, and add hidemail to the mcpServers in that file. Then restart Claude Desktop."); }
         if (key == "Run this in a terminal.") { return @tr("Run this in a terminal."); }
-        if (key == "Click Add to VS Code to review it there, or add flectar-mail to the mcpServers in ~/.copilot/mcp-config.json.") { return @tr("Click Add to VS Code to review it there, or add flectar-mail to the mcpServers in ~/.copilot/mcp-config.json."); }
-        if (key == "Add flectar-mail to the mcpServers in ~/.cursor/mcp.json.") { return @tr("Add flectar-mail to the mcpServers in ~/.cursor/mcp.json."); }
-        if (key == "Add flectar-mail to the context_servers in Zed's settings.json.") { return @tr("Add flectar-mail to the context_servers in Zed's settings.json."); }
-        if (key == "Click Add to LM Studio to review it there, or add flectar-mail to the mcpServers in LM Studio's mcp.json.") { return @tr("Click Add to LM Studio to review it there, or add flectar-mail to the mcpServers in LM Studio's mcp.json."); }
+        if (key == "Click Add to VS Code to review it there, or add hidemail to the mcpServers in ~/.copilot/mcp-config.json.") { return @tr("Click Add to VS Code to review it there, or add hidemail to the mcpServers in ~/.copilot/mcp-config.json."); }
+        if (key == "Add hidemail to the mcpServers in ~/.cursor/mcp.json.") { return @tr("Add hidemail to the mcpServers in ~/.cursor/mcp.json."); }
+        if (key == "Add hidemail to the context_servers in Zed's settings.json.") { return @tr("Add hidemail to the context_servers in Zed's settings.json."); }
+        if (key == "Click Add to LM Studio to review it there, or add hidemail to the mcpServers in LM Studio's mcp.json.") { return @tr("Click Add to LM Studio to review it there, or add hidemail to the mcpServers in LM Studio's mcp.json."); }
         if (key == "Add this to ~/.codex/config.toml.") { return @tr("Add this to ~/.codex/config.toml."); }
         if (key == "Apps that use local MCP servers ask for the command that starts one. Give them this one.") { return @tr("Apps that use local MCP servers ask for the command that starts one. Give them this one."); }
         if (key == "Add to VS Code") { return @tr("Add to VS Code"); }
@@ -560,26 +560,26 @@ export global I18n {
         if (key == "Saving close behavior…") { return @tr("Saving close behavior…"); }
         if (key == "Tray icon updated for this session.") { return @tr("Tray icon updated for this session."); }
         if (key == "Startup changes require local mail data.") { return @tr("Startup changes require local mail data."); }
-        if (key == "Flectar Mail will show its icon in the system tray.") { return @tr("Flectar Mail will show its icon in the system tray."); }
-        if (key == "Flectar Mail will no longer show its icon in the system tray.") { return @tr("Flectar Mail will no longer show its icon in the system tray."); }
+        if (key == "HideMail will show its icon in the system tray.") { return @tr("HideMail will show its icon in the system tray."); }
+        if (key == "HideMail will no longer show its icon in the system tray.") { return @tr("HideMail will no longer show its icon in the system tray."); }
         if (key == "Could not save tray icon preference: {}") { return @tr("Could not save tray icon preference: {}", argument); }
-        if (key == "Flectar Mail will start in the system tray when you sign in.") { return @tr("Flectar Mail will start in the system tray when you sign in."); }
-        if (key == "Flectar Mail will start in the background when you sign in.") { return @tr("Flectar Mail will start in the background when you sign in."); }
-        if (key == "Flectar Mail will open its window when you sign in.") { return @tr("Flectar Mail will open its window when you sign in."); }
-        if (key == "Closing the window will now keep Flectar Mail in the tray.") { return @tr("Closing the window will now keep Flectar Mail in the tray."); }
-        if (key == "Closing the window will now quit Flectar Mail.") { return @tr("Closing the window will now quit Flectar Mail."); }
-        if (key == "Closing the window will now keep Flectar Mail running in the background.") { return @tr("Closing the window will now keep Flectar Mail running in the background."); }
-        if (key == "Your desktop did not allow Flectar Mail to run in the background.") { return @tr("Your desktop did not allow Flectar Mail to run in the background."); }
+        if (key == "HideMail will start in the system tray when you sign in.") { return @tr("HideMail will start in the system tray when you sign in."); }
+        if (key == "HideMail will start in the background when you sign in.") { return @tr("HideMail will start in the background when you sign in."); }
+        if (key == "HideMail will open its window when you sign in.") { return @tr("HideMail will open its window when you sign in."); }
+        if (key == "Closing the window will now keep HideMail in the tray.") { return @tr("Closing the window will now keep HideMail in the tray."); }
+        if (key == "Closing the window will now quit HideMail.") { return @tr("Closing the window will now quit HideMail."); }
+        if (key == "Closing the window will now keep HideMail running in the background.") { return @tr("Closing the window will now keep HideMail running in the background."); }
+        if (key == "Your desktop did not allow HideMail to run in the background.") { return @tr("Your desktop did not allow HideMail to run in the background."); }
         if (key == "Could not save close behavior: {}") { return @tr("Could not save close behavior: {}", argument); }
-        if (key == "Flectar Mail will start when you sign in.") { return @tr("Flectar Mail will start when you sign in."); }
-        if (key == "Flectar Mail is now your default email app.") { return @tr("Flectar Mail is now your default email app."); }
-        if (key == "Choose Flectar Mail for MAILTO in Windows Settings to finish.") { return @tr("Choose Flectar Mail for MAILTO in Windows Settings to finish."); }
+        if (key == "HideMail will start when you sign in.") { return @tr("HideMail will start when you sign in."); }
+        if (key == "HideMail is now your default email app.") { return @tr("HideMail is now your default email app."); }
+        if (key == "Choose HideMail for MAILTO in Windows Settings to finish.") { return @tr("Choose HideMail for MAILTO in Windows Settings to finish."); }
         if (key == "Windows no longer offers this copy for email links.") { return @tr("Windows no longer offers this copy for email links."); }
         if (key == "Could not change the default email app: {}") { return @tr("Could not change the default email app: {}", argument); }
-        if (key == "Flectar Mail will no longer start when you sign in.") { return @tr("Flectar Mail will no longer start when you sign in."); }
+        if (key == "HideMail will no longer start when you sign in.") { return @tr("HideMail will no longer start when you sign in."); }
         if (key == "Could not change startup behavior: {}") { return @tr("Could not change startup behavior: {}", argument); }
-        if (key == "Allow Flectar Mail under Login Items in System Settings to finish.") { return @tr("Allow Flectar Mail under Login Items in System Settings to finish."); }
-        if (key == "Turn on Flectar Mail under Startup apps in Windows Settings to finish.") { return @tr("Turn on Flectar Mail under Startup apps in Windows Settings to finish."); }
+        if (key == "Allow HideMail under Login Items in System Settings to finish.") { return @tr("Allow HideMail under Login Items in System Settings to finish."); }
+        if (key == "Turn on HideMail under Startup apps in Windows Settings to finish.") { return @tr("Turn on HideMail under Startup apps in Windows Settings to finish."); }
         return "";
     }
 
@@ -651,8 +651,8 @@ export global I18n {
 
     ui-message-data(key, argument, second-argument, third-argument) => {
         if (key == "Connect an account before creating a backup.") { return @tr("Connect an account before creating a backup."); }
-        if (key == "Export Flectar Mail account backup") { return @tr("Export Flectar Mail account backup"); }
-        if (key == "Flectar Mail backup") { return @tr("Flectar Mail backup"); }
+        if (key == "Export HideMail account backup") { return @tr("Export HideMail account backup"); }
+        if (key == "HideMail backup") { return @tr("HideMail backup"); }
         if (key == "Import accounts and mail") { return @tr("Import accounts and mail"); }
         if (key == "Choose a Thunderbird profile or a folder of mail") { return @tr("Choose a Thunderbird profile or a folder of mail"); }
         if (key == "Imported messages") { return @tr("Imported messages"); }
@@ -661,7 +661,7 @@ export global I18n {
         if (key == "Could not export backup: {}") { return @tr("Could not export backup: {}", argument); }
         if (key == "Local data storage is unavailable. Retry startup.") { return @tr("Local data storage is unavailable. Retry startup."); }
         if (key == "Creating verified database snapshot…") { return @tr("Creating verified database snapshot…"); }
-        if (key == "All local Flectar Mail data was deleted.") { return @tr("All local Flectar Mail data was deleted."); }
+        if (key == "All local HideMail data was deleted.") { return @tr("All local HideMail data was deleted."); }
         if (key == "Could not delete all local data: {}") { return @tr("Could not delete all local data: {}", argument); }
         if (key == "Deleting local accounts and cached data…") { return @tr("Deleting local accounts and cached data…"); }
         return "";
@@ -701,7 +701,7 @@ export global I18n {
         if (key == "Calendar shown and syncing.") { return @tr("Calendar shown and syncing."); }
         if (key == "Calendar hidden and sync paused.") { return @tr("Calendar hidden and sync paused."); }
         if (key == "Calendar update failed: {}") { return @tr("Calendar update failed: {}", argument); }
-        if (key == "Only events created in Flectar Mail can be deleted.") { return @tr("Only events created in Flectar Mail can be deleted."); }
+        if (key == "Only events created in HideMail can be deleted.") { return @tr("Only events created in HideMail can be deleted."); }
         if (key == "Calendar storage is unavailable.") { return @tr("Calendar storage is unavailable."); }
         if (key == "Could not delete event: {}") { return @tr("Could not delete event: {}", argument); }
         if (key == "Event deleted, but refresh failed: {}") { return @tr("Event deleted, but refresh failed: {}", argument); }
@@ -1017,13 +1017,13 @@ export global I18n {
         if (key == "{} accounts") { return @tr("{n} account" | "{n} accounts" % round(argument.to-float())); }
         if (key == "{} · from {}") { return @tr("{} · from {}", argument, second-argument); }
         if (key == "{} · until {}") { return @tr("{} · until {}", argument, second-argument); }
-        if (key == "POP3 accounts can't have automatic replies from Flectar Mail. Your provider's webmail may offer them.") { return @tr("POP3 accounts can't have automatic replies from Flectar Mail. Your provider's webmail may offer them."); }
-        if (key == "Flectar Mail can't set this account's automatic replies yet. Your provider's webmail can.") { return @tr("Flectar Mail can't set this account's automatic replies yet. Your provider's webmail can."); }
+        if (key == "POP3 accounts can't have automatic replies from HideMail. Your provider's webmail may offer them.") { return @tr("POP3 accounts can't have automatic replies from HideMail. Your provider's webmail may offer them."); }
+        if (key == "HideMail can't set this account's automatic replies yet. Your provider's webmail can.") { return @tr("HideMail can't set this account's automatic replies yet. Your provider's webmail can."); }
         if (key == "Gmail answers each sender once, and again after four days. Mailing lists and spam get no reply.") { return @tr("Gmail answers each sender once, and again after four days. Mailing lists and spam get no reply."); }
         if (key == "Outlook answers each sender once while replies are on.") { return @tr("Outlook answers each sender once while replies are on."); }
         if (key == "Your server answers each sender once every few days, and never mailing lists.") { return @tr("Your server answers each sender once every few days, and never mailing lists."); }
         if (key == "Your server answers each sender once, and again after four days. Mailing lists and spam get no reply.") { return @tr("Your server answers each sender once, and again after four days. Mailing lists and spam get no reply."); }
-        if (key == "Flectar Mail found no way to set automatic replies on this account's server. Your provider's webmail may offer them.") { return @tr("Flectar Mail found no way to set automatic replies on this account's server. Your provider's webmail may offer them."); }
+        if (key == "HideMail found no way to set automatic replies on this account's server. Your provider's webmail may offer them.") { return @tr("HideMail found no way to set automatic replies on this account's server. Your provider's webmail may offer them."); }
         if (key == "Checking whether this account's server can send automatic replies…") { return @tr("Checking whether this account's server can send automatic replies…"); }
         if (key == "Couldn't check this account's server: {}") { return @tr("Couldn't check this account's server: {}", argument); }
         if (key == "Outlook needs a last day with a first day.") { return @tr("Outlook needs a last day with a first day."); }
@@ -1033,7 +1033,7 @@ export global I18n {
         if (key == "Write the last day as YYYY-MM-DD.") { return @tr("Write the last day as YYYY-MM-DD."); }
         if (key == "The last day comes before the first.") { return @tr("The last day comes before the first."); }
         if (key == "Write the message to send.") { return @tr("Write the message to send."); }
-        if (key == "Allow Flectar Mail to change Gmail settings in your browser.") { return @tr("Allow Flectar Mail to change Gmail settings in your browser."); }
+        if (key == "Allow HideMail to change Gmail settings in your browser.") { return @tr("Allow HideMail to change Gmail settings in your browser."); }
         if (key == "Saved.") { return @tr("Saved."); }
         if (key == "Check the proxy for the new account, or turn it off.") { return @tr("Check the proxy for the new account, or turn it off."); }
         if (key == "Could not save automatic replies: {}") { return @tr("Could not save automatic replies: {}", argument); }
@@ -1145,7 +1145,7 @@ export component ComposerWindow inherits Window {
 }
 
 export component AppWindow inherits Window {
-    title: @tr("Flectar Mail");
+    title: @tr("HideMail");
     icon: AppIcon.window-image(AppIcon.variant);
     // Windows keeps its native frame and macOS its traffic lights in the
     // integrated frame; only Linux removes the window manager's decorations.
@@ -1772,7 +1772,7 @@ export component AppWindow inherits Window {
     in property <bool> document_apis_supported: true;
     in property <string> app-version: "";
     // The host switches this to the UI language's translation of the policy.
-    in property <string> privacy-policy-url: "https://flectar.com/mail/privacy/";
+    in property <string> privacy-policy-url: "https://github.com/cuonghachitech-ctrl/HideMail";
 
     // Neutral, low-chrome surfaces keep the message content visually primary.
     // Interactive controls come from Slint's desktop widget set.
@@ -2179,7 +2179,7 @@ export component AppWindow inherits Window {
             y: (parent.height - self.height) / 2;
             spacing: 12px;
             Text {
-                text: "Flectar Mail";
+                text: "HideMail";
                 color: root.title-color;
                 font-size: TypeScale.heading;
                 font-weight: 600;
@@ -3159,8 +3159,8 @@ export component AppWindow inherits Window {
             : @tr("Run replies before your filters?");
         subject: AutoReplies.question == "replace" ? "" : AutoReplies.question-script;
         description: AutoReplies.question == "replace"
-            ? @tr("The automatic replies script Flectar Mail keeps on your server was changed outside Flectar Mail.")
-            : @tr("Your server runs this filter script of yours. Flectar Mail would run the automatic replies first, then your script, unchanged.");
+            ? @tr("The automatic replies script HideMail keeps on your server was changed outside HideMail.")
+            : @tr("Your server runs this filter script of yours. HideMail would run the automatic replies first, then your script, unchanged.");
         detail: AutoReplies.question == "replace"
             ? @tr("Saving replaces those changes with what you set here.")
             : @tr("Your filters keep running, also once replies are off.");
@@ -3408,7 +3408,7 @@ export component AppWindow inherits Window {
                 padding: parent.cramped ? 12px : 24px;
                 spacing: parent.cramped ? 8px : 12px;
                 Text {
-                    text: @tr("Flectar Mail could not open local storage");
+                    text: @tr("HideMail could not open local storage");
                     color: root.title-color;
                     font-size: TypeScale.heading;
                     font-weight: 700;

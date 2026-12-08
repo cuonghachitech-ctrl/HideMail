@@ -30,24 +30,24 @@ def prepare(source: Path, destination: Path, version: str, repository: str, date
     # Each workflow artifact unpacks into source/<artifact name>.
     packages = (
         # (workflow artifact, package file, download name)
-        ("flectar-mail-linux-x64", "flectar-mail.AppImage", f"flectar-mail-{version}-linux-x64.AppImage"),
-        ("flectar-mail-linux-x64", f"flectar-mail_{deb_version}_amd64.deb", f"flectar-mail_{deb_filename_version}_amd64.deb"),
-        ("flectar-mail-linux-arm64", "flectar-mail.AppImage", f"flectar-mail-{version}-linux-arm64.AppImage"),
-        ("flectar-mail-linux-arm64", f"flectar-mail_{deb_version}_arm64.deb", f"flectar-mail_{deb_filename_version}_arm64.deb"),
-        ("flectar-mail-rpm-x64", "flectar-mail.rpm", f"flectar-mail-{version}-linux-x64.rpm"),
-        ("flectar-mail-rpm-arm64", "flectar-mail.rpm", f"flectar-mail-{version}-linux-arm64.rpm"),
-        ("flectar-mail-flatpak-x64", "flectar-mail.flatpak", f"flectar-mail-{version}-linux-x64.flatpak"),
-        ("flectar-mail-flatpak-arm64", "flectar-mail.flatpak", f"flectar-mail-{version}-linux-arm64.flatpak"),
-        ("flectar-mail-windows-x64", "flectar-mail-windows-x64.zip", f"flectar-mail-{version}-windows-x64.zip"),
-        ("flectar-mail-windows-x64", "flectar-mail-windows-x64-setup.exe", f"flectar-mail-{version}-windows-x64-setup.exe"),
-        ("flectar-mail-windows-arm64", "flectar-mail-windows-arm64.zip", f"flectar-mail-{version}-windows-arm64.zip"),
-        ("flectar-mail-windows-arm64", "flectar-mail-windows-arm64-setup.exe", f"flectar-mail-{version}-windows-arm64-setup.exe"),
-        ("flectar-mail-macos-arm64", "flectar-mail-macos-arm64.zip", f"flectar-mail-{version}-macos-arm64.zip"),
-        ("flectar-mail-macos-arm64", "flectar-mail-macos-arm64.dmg", f"flectar-mail-{version}-macos-arm64.dmg"),
-        ("flectar-mail-macos-x64", "flectar-mail-macos-x64.zip", f"flectar-mail-{version}-macos-x64.zip"),
-        ("flectar-mail-macos-x64", "flectar-mail-macos-x64.dmg", f"flectar-mail-{version}-macos-x64.dmg"),
-        ("flectar-mail-ios-arm64", "flectar-mail-ios-arm64.ipa", ios_release.ipa_name(version)),
-        ("flectar-mail-android-signed-arm64", "flectar-mail.apk", f"flectar-mail-{version}-android-arm64.apk"),
+        ("hidemail-linux-x64", "hidemail.AppImage", f"hidemail-{version}-linux-x64.AppImage"),
+        ("hidemail-linux-x64", f"hidemail_{deb_version}_amd64.deb", f"hidemail_{deb_filename_version}_amd64.deb"),
+        ("hidemail-linux-arm64", "hidemail.AppImage", f"hidemail-{version}-linux-arm64.AppImage"),
+        ("hidemail-linux-arm64", f"hidemail_{deb_version}_arm64.deb", f"hidemail_{deb_filename_version}_arm64.deb"),
+        ("hidemail-rpm-x64", "hidemail.rpm", f"hidemail-{version}-linux-x64.rpm"),
+        ("hidemail-rpm-arm64", "hidemail.rpm", f"hidemail-{version}-linux-arm64.rpm"),
+        ("hidemail-flatpak-x64", "hidemail.flatpak", f"hidemail-{version}-linux-x64.flatpak"),
+        ("hidemail-flatpak-arm64", "hidemail.flatpak", f"hidemail-{version}-linux-arm64.flatpak"),
+        ("hidemail-windows-x64", "hidemail-windows-x64.zip", f"hidemail-{version}-windows-x64.zip"),
+        ("hidemail-windows-x64", "hidemail-windows-x64-setup.exe", f"hidemail-{version}-windows-x64-setup.exe"),
+        ("hidemail-windows-arm64", "hidemail-windows-arm64.zip", f"hidemail-{version}-windows-arm64.zip"),
+        ("hidemail-windows-arm64", "hidemail-windows-arm64-setup.exe", f"hidemail-{version}-windows-arm64-setup.exe"),
+        ("hidemail-macos-arm64", "hidemail-macos-arm64.zip", f"hidemail-{version}-macos-arm64.zip"),
+        ("hidemail-macos-arm64", "hidemail-macos-arm64.dmg", f"hidemail-{version}-macos-arm64.dmg"),
+        ("hidemail-macos-x64", "hidemail-macos-x64.zip", f"hidemail-{version}-macos-x64.zip"),
+        ("hidemail-macos-x64", "hidemail-macos-x64.dmg", f"hidemail-{version}-macos-x64.dmg"),
+        ("hidemail-ios-arm64", "hidemail-ios-arm64.ipa", ios_release.ipa_name(version)),
+        ("hidemail-android-signed-arm64", "hidemail.apk", f"hidemail-{version}-android-arm64.apk"),
     )
     # Validate every input before copying anything; unrelated benchmark files
     # are intentionally excluded from the public downloads.
@@ -90,9 +90,9 @@ def release_notes(version: str) -> str:
         "Red Hat Enterprise Linux 10 and its rebuilds, on x86_64 and aarch64. Each "
         "package is built on Fedora 43 and tested in clean containers on all of "
         "them, including PDF rendering and startup. They are signed, and the "
-        "repository at https://flectar.github.io/mail/rpm/ serves the same files "
+        "repository at https://hidemail.github.io/mail/rpm/ serves the same files "
         "and keeps them updated; docs/install.md has the commands. To install a "
-        f"download directly, use `sudo dnf install ./flectar-mail-{version}-linux-x64.rpm` "
+        f"download directly, use `sudo dnf install ./hidemail-{version}-linux-x64.rpm` "
         "(or `-linux-arm64.rpm`), or `sudo zypper install` on openSUSE; if a graphical "
         "installer reports a conflict, this command shows the dependency details.\n\n"
         "Gmail and Outlook sign-in require a bundled OAuth registration or your own "
@@ -108,9 +108,9 @@ def release_notes(version: str) -> str:
         "records signed build-provenance attestations.\n\n"
         "The iOS app (iOS 17 or later) is unsigned. Sideload it with AltStore, "
         "SideStore, or Sideloadly, which sign it with your Apple ID; see "
-        "https://github.com/flectar/mail/blob/main/docs/install.md#ios. In AltStore "
+        "https://github.com/cuonghachitech-ctrl/HideMail/blob/main/docs/install.md#ios. In AltStore "
         "or SideStore, add the source "
-        f"{ios_release.source_address('flectar/mail')} to receive updates.\n\n"
+        f"{ios_release.source_address('cuonghachitech-ctrl/HideMail')} to receive updates.\n\n"
         + android
     )
 

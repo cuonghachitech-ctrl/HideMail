@@ -24,18 +24,18 @@ slint::slint! {
         in-out property <int> chosen-sender: -1;
         in-out property <int> chosen-signature: -1;
         in-out property <bool> asked-for-more: false;
-        in property <[string]> senders: ["Alex Rivera <alex@flectar.com>", "Alex Rivera <billing@flectar.com>"];
+        in property <[string]> senders: ["Alex Rivera <alex@example.com>", "Alex Rivera <billing@example.com>"];
         in property <string> security: "";
 
         ComposerFromRow {
             y: 0px;
             width: parent.width;
             accounts: [
-                { id: 1, name: "Alex Rivera", email: "alex@flectar.com", initials: "AR" },
-                { id: 2, name: "Flectar Support", email: "support@flectar.com", initials: "FS" },
+                { id: 1, name: "Alex Rivera", email: "alex@example.com", initials: "AR" },
+                { id: 2, name: "HideMail Support", email: "support@example.com", initials: "FS" },
             ];
             selected-account-id <=> root.account-id;
-            from-label: "Alex Rivera  <alex@flectar.com>";
+            from-label: "Alex Rivera  <alex@example.com>";
             sender-names: root.senders;
             sender-index: 0;
             signature-names: ["No signature", "Work", "Short"];
@@ -169,13 +169,13 @@ fn the_from_menu_picks_an_account_or_one_of_its_addresses() {
     let harness = Harness::new();
     harness.press("From");
     assert!(popup_open(harness.ui.window()));
-    harness.press("Alex Rivera <billing@flectar.com>");
+    harness.press("Alex Rivera <billing@example.com>");
     assert_eq!(harness.ui.get_chosen_sender(), 1);
     assert_eq!(harness.ui.get_account_id(), 1, "the account stayed");
     assert!(!popup_open(harness.ui.window()));
 
     harness.press("From");
-    harness.press("Flectar Support, support@flectar.com");
+    harness.press("HideMail Support, support@example.com");
     assert_eq!(harness.ui.get_account_id(), 2);
 }
 
@@ -183,7 +183,11 @@ fn the_from_menu_picks_an_account_or_one_of_its_addresses() {
 fn many_addresses_are_searched_for_instead_of_listed() {
     let harness = Harness::new();
     let many = (1..=11)
-        .map(|n| slint::SharedString::from(format!("Alex <alex{n}@flectar.com>")))
+        .map(|n| {
+            slint::SharedString::from(format!(
+                "Alex <alex{n}@github.com/cuonghachitech-ctrl/HideMail>"
+            ))
+        })
         .collect::<Vec<_>>();
     harness
         .ui
@@ -191,7 +195,7 @@ fn many_addresses_are_searched_for_instead_of_listed() {
     harness.settle();
     harness.press("From");
     assert!(
-        !popup_shows(harness.ui.window(), "Alex <alex2@flectar.com>"),
+        !popup_shows(harness.ui.window(), "Alex <alex2@example.com>"),
         "eleven addresses were listed"
     );
     harness.press("Choose another address…");
@@ -215,16 +219,16 @@ fn an_account_with_one_address_lists_only_the_accounts() {
     harness
         .ui
         .set_senders(slint::ModelRc::new(slint::VecModel::from(vec![
-            slint::SharedString::from("Alex Rivera <alex@flectar.com>"),
+            slint::SharedString::from("Alex Rivera <alex@example.com>"),
         ])));
     harness.settle();
     harness.press("From");
     assert!(popup_shows(
         harness.ui.window(),
-        "Alex Rivera, alex@flectar.com"
+        "Alex Rivera, alex@example.com"
     ));
     assert!(!popup_shows(
         harness.ui.window(),
-        "Alex Rivera <alex@flectar.com>"
+        "Alex Rivera <alex@example.com>"
     ));
 }

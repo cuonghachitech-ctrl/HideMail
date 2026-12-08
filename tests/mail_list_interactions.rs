@@ -457,7 +457,7 @@ fn labels_past_the_limit_take_no_room() {
         id: 1,
         sender: "Cloudflare".into(),
         subject: "Your weekly traffic report".into(),
-        preview: "Requests were up 18% across flectar.com".into(),
+        preview: "Requests were up 18% across github.com/cuonghachitech-ctrl/HideMail".into(),
         labels: ModelRc::new(VecModel::from(vec![
             label(1, "Reports"),
             label(2, "Marketing"),
@@ -481,7 +481,7 @@ fn labels_without_room_for_their_names_are_counted() {
         id: 1,
         sender: "Cloudflare".into(),
         subject: "Your weekly traffic report".into(),
-        preview: "Requests were up 18% across flectar.com".into(),
+        preview: "Requests were up 18% across github.com/cuonghachitech-ctrl/HideMail".into(),
         labels: ModelRc::new(VecModel::from(vec![
             label(1, "Reports"),
             label(2, "Marketing"),
@@ -508,7 +508,7 @@ fn labels_without_room_for_their_names_are_counted() {
 
 #[test]
 fn a_preview_too_narrow_for_a_word_is_left_out() {
-    let preview = "Requests were up 18% across flectar.com";
+    let preview = "Requests were up 18% across github.com/cuonghachitech-ctrl/HideMail";
     let row = |labels: Vec<MailLabelRow>| EmailRow {
         id: 1,
         sender: "Cloudflare".into(),
@@ -647,7 +647,8 @@ fn a_label_shows_beside_a_short_file_name() {
 #[test]
 fn labels_beside_a_long_file_name_are_only_counted() {
     let long = ListAttachment {
-        stem: "Traffic report for every flectar.com zone, week 43".into(),
+        stem: "Traffic report for every github.com/cuonghachitech-ctrl/HideMail zone, week 43"
+            .into(),
         ..receipt(true)
     };
     let DesktopList { ui, .. } = receipt_list(long, 1, two_labels());
@@ -655,7 +656,7 @@ fn labels_beside_a_long_file_name_are_only_counted() {
     // to its icon.
     let file = labelled(
         ui.window(),
-        "Preview Traffic report for every flectar.com zone, week 43.pdf",
+        "Preview Traffic report for every github.com/cuonghachitech-ctrl/HideMail zone, week 43.pdf",
         None,
     )
     .expect("the file chip");

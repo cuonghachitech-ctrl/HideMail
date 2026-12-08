@@ -5,7 +5,7 @@
 //! Inbox, Sent and Drafts always sync.
 
 use super::*;
-use flectar_mail_core::models::AccountFolder;
+use hidemail_core::models::AccountFolder;
 use slint::SharedString;
 
 /// At most this many folders are listed at once; a search finds the rest.

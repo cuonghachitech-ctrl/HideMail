@@ -1,8 +1,8 @@
 {
   app: {
     // Bundle name; build-hap.sh can override it with BUNDLE=...
-    bundleName: 'com.flectar.mail',
-    vendor: 'Flectar',
+    bundleName: 'com.hachitech.hidemail',
+    vendor: 'HideMail',
     // build-hap.sh rewrites these from the workspace Cargo.toml (versionName
     // is the crate version, versionCode is derived from it). The values here
     // only apply to an IDE build that bypasses the script.

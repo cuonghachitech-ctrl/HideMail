@@ -25,13 +25,13 @@ pub fn configure(app: &slint::android::AndroidApp) -> Result<(), String> {
         .get_string(&JString::from(directory))
         .map_err(|e| e.to_string())?
         .into();
-    flectar_mail::platform::configure_pdfium(directory.into())
+    hidemail::platform::configure_pdfium(directory.into())
 }
 
 #[unsafe(no_mangle)]
-extern "system" fn Java_com_flectar_mail_FlectarActivity_nativeSuspendPdfPreview(
+extern "system" fn Java_com_hachitech_hidemail_HideMailActivity_nativeSuspendPdfPreview(
     _env: jni::JNIEnv,
     _class: JClass,
 ) {
-    flectar_mail::suspend_file_preview();
+    hidemail::suspend_file_preview();
 }

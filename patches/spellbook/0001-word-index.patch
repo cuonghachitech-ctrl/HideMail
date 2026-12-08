@@ -544,12 +544,12 @@ index 2bce73e1..0171e042 100644
 +
 +        // Added words work on top of an index, and stay out of it.
 +        let mut indexed = indexed;
-+        assert!(!indexed.check("Flectar"));
-+        indexed.add("Flectar").unwrap();
-+        assert!(indexed.check("Flectar"));
++        assert!(!indexed.check("HideMail"));
++        indexed.add("HideMail").unwrap();
++        assert!(indexed.check("HideMail"));
 +        assert_eq!(indexed.word_index(), {
 +            let mut parsed = EN_US.clone();
-+            parsed.add("Flectar").unwrap();
++            parsed.add("HideMail").unwrap();
 +            parsed.word_index()
 +        });
 +    }

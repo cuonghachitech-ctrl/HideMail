@@ -1,0 +1,17 @@
+[package]
+name = "hidemail-spell"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+repository = "https://github.com/cuonghachitech-ctrl/HideMail"
+homepage = "https://github.com/cuonghachitech-ctrl/HideMail"
+publish = false
+
+[dependencies]
+encoding_rs = "0.8"
+memmap2 = "0.9"
+spellbook = { path = "../spellbook" }
+unicode-segmentation = "1.13"
+
+[dev-dependencies]
+tempfile = "3"

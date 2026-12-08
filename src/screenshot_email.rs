@@ -49,8 +49,8 @@ pub(super) fn show(app: &AppWindow, scale: f32) {
 }
 
 fn output_dir() -> PathBuf {
-    let Some(out) = std::env::var_os("FLECTAR_EMAIL_SCREENSHOTS").map(PathBuf::from) else {
-        panic!("set FLECTAR_EMAIL_SCREENSHOTS to the output directory");
+    let Some(out) = std::env::var_os("HIDEMAIL_EMAIL_SCREENSHOTS").map(PathBuf::from) else {
+        panic!("set HIDEMAIL_EMAIL_SCREENSHOTS to the output directory");
     };
     std::fs::create_dir_all(&out).unwrap();
     out

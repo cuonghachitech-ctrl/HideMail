@@ -5,7 +5,7 @@
 //! when there is none or it can't be run.
 
 use super::windows_settings::{fixed, from_script, script_target};
-use flectar_mail_core::net::proxy::SystemProxies;
+use hidemail_core::net::proxy::SystemProxies;
 use std::ffi::c_void;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -92,7 +92,7 @@ impl Reader {
             return None;
         }
         if script.session.is_none() {
-            let agent = wide("Flectar Mail");
+            let agent = wide("HideMail");
             // SAFETY: the agent name is a live NUL-terminated string, and the
             // null proxy name and bypass list are what NO_PROXY takes.
             let session = unsafe {

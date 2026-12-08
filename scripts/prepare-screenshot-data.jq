@@ -172,9 +172,9 @@ def event_defaults:
     | .attachment_total = (.attachment_total // 0)
     | .message_count = (if $show_threads and .selected then ([1, $thread_count] | max) else (.message_count // 1) end)
     | .checked = (.checked // false)
-    | .account_id = (if .account == "Flectar Support" then 2 else 1 end)
-    | .account_color = (if .account == "Flectar Support" then "#ea580c" else "#8b5cf6" end)
-    | .account_profile = (if .account == "Flectar Support" then "Support" else "Work" end)
+    | .account_id = (if .account == "HideMail Support" then 2 else 1 end)
+    | .account_color = (if .account == "HideMail Support" then "#ea580c" else "#8b5cf6" end)
+    | .account_profile = (if .account == "HideMail Support" then "Support" else "Work" end)
     | .show_account_marker = $show_account_markers
     | .labels |= map(
         .account_id = (.account_id // -1)

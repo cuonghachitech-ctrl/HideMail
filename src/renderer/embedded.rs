@@ -87,7 +87,7 @@ pub(super) fn prepare(document: &mut BaseDocument) {
     let field = LocalName::from("data-field");
     let mut fields = Vec::new();
     document.visit(|id, node| {
-        if has_class(node, "flectar-embedded-field")
+        if has_class(node, "hidemail-embedded-field")
             && let Some(name) = node.data.attr(field.clone())
         {
             fields.push((id, name.to_owned()));
@@ -110,7 +110,7 @@ pub(super) fn prepare(document: &mut BaseDocument) {
             node.children.iter().copied().find(|&child| {
                 document
                     .get_node(child)
-                    .is_some_and(|child| has_class(child, "flectar-embedded-value"))
+                    .is_some_and(|child| has_class(child, "hidemail-embedded-value"))
             })
         }) else {
             continue;
@@ -170,16 +170,16 @@ mod tests {
     fn stored(fields: &str) -> String {
         format!(
             "<html><head></head><body>Outer body.\
-             <div class=\"flectar-embedded-message\" style=\"margin:24px 0 0;border-top:1px solid #dadce0\">\
-             <div class=\"flectar-embedded-headers\" style=\"padding:12px 0 16px;font-size:13px;line-height:20px;color:#5f6368\">\
-             {fields}</div><div class=\"flectar-embedded-body\">Forwarded body.</div></div></body></html>"
+             <div class=\"hidemail-embedded-message\" style=\"margin:24px 0 0;border-top:1px solid #dadce0\">\
+             <div class=\"hidemail-embedded-headers\" style=\"padding:12px 0 16px;font-size:13px;line-height:20px;color:#5f6368\">\
+             {fields}</div><div class=\"hidemail-embedded-body\">Forwarded body.</div></div></body></html>"
         )
     }
 
     fn field(name: &str, english: &str, value: &str) -> String {
         format!(
-            "<div class=\"flectar-embedded-field\" data-field=\"{name}\">{english}: \
-             <span class=\"flectar-embedded-value\" style=\"color:#202124\">{value}</span></div>"
+            "<div class=\"hidemail-embedded-field\" data-field=\"{name}\">{english}: \
+             <span class=\"hidemail-embedded-value\" style=\"color:#202124\">{value}</span></div>"
         )
     }
 
@@ -267,7 +267,7 @@ mod tests {
             &[
                 // A field this version doesn't know, and one without a value.
                 field("bcc", "Bcc", "hidden@example.com"),
-                "<div class=\"flectar-embedded-field\" data-field=\"from\">From: nobody</div>"
+                "<div class=\"hidemail-embedded-field\" data-field=\"from\">From: nobody</div>"
                     .to_owned(),
                 // A date that is no RFC 3339 moment keeps the words it has.
                 field(

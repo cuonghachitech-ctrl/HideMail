@@ -2,10 +2,10 @@
 //! (platform/ios/WebAuthentication.m).
 //!
 //! Both providers need iOS registrations, bundled with
-//! `FLECTAR_GOOGLE_IOS_CLIENT_ID` and `FLECTAR_MICROSOFT_IOS_CLIENT_ID`
+//! `HIDEMAIL_GOOGLE_IOS_CLIENT_ID` and `HIDEMAIL_MICROSOFT_IOS_CLIENT_ID`
 //! (platform/ios/README.md): Google's iOS clients redirect to their reversed
 //! client ID, and Microsoft's iOS platform registration to
-//! `msauth.com.flectar.mail://auth`.
+//! `msauth.com.hachitech.hidemail://auth`.
 
 use super::super::web_authentication::{Outcome, SessionPresenter, WebAuthentication};
 use std::{
@@ -14,13 +14,13 @@ use std::{
 };
 
 unsafe extern "C" {
-    fn flectar_start_web_authentication(
+    fn hidemail_start_web_authentication(
         id: i64,
         url: *const c_char,
         scheme: *const c_char,
         finished: extern "C" fn(i64, *const c_char, *const c_char, bool),
     );
-    fn flectar_cancel_web_authentication(id: i64);
+    fn hidemail_cancel_web_authentication(id: i64);
 }
 
 /// The sessions of WebAuthentication.m.
@@ -34,13 +34,13 @@ impl SessionPresenter for NativeSessions {
         };
         // SAFETY: WebAuthentication.m copies both strings before returning and
         // calls `finished` once for this id.
-        unsafe { flectar_start_web_authentication(id, url.as_ptr(), scheme.as_ptr(), finished) }
+        unsafe { hidemail_start_web_authentication(id, url.as_ptr(), scheme.as_ptr(), finished) }
     }
 
     fn cancel(&self, id: i64) {
         // SAFETY: this only dispatches to the main queue; an id without a
         // session is ignored.
-        unsafe { flectar_cancel_web_authentication(id) }
+        unsafe { hidemail_cancel_web_authentication(id) }
     }
 }
 

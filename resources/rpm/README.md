@@ -27,7 +27,7 @@ docker run --rm \
   --mount "type=bind,source=$PWD,target=/work,readonly" \
   --mount "type=bind,source=$PWD/target/rpm-test,target=/results" \
   fedora:43 \
-  bash /work/scripts/test-rpm.sh /work/target/rpm/flectar-mail.rpm /results
+  bash /work/scripts/test-rpm.sh /work/target/rpm/hidemail.rpm /results
 ```
 
 Repeat with `fedora:44`, `opensuse/tumbleweed`, `opensuse/leap:16.0` and
@@ -62,12 +62,12 @@ RPM filename remains stable, and checksums/attestations cover the tested bytes.
 
 `scripts/build-rpm-repo.sh` signs both architectures' RPMs with one key,
 builds the dnf and zypper repository with signed metadata, and writes
-`flectar-mail.repo`. In `.github/workflows/native-platforms.yml` it runs
+`hidemail.repo`. In `.github/workflows/native-platforms.yml` it runs
 after the builds, and the signed files replace the RPM artifacts, so the
 release attaches exactly what the repository serves. The runtime matrix
 installs from that repository through its `.repo` file, with package and
 metadata signature checks on. Release tags publish it to GitHub Pages at
-https://flectar.github.io/mail/rpm/, holding the latest release only, through
+https://hidemail.github.io/mail/rpm/, holding the latest release only, through
 `.github/workflows/publish-rpm-repository.yml`. To publish a release's
 repository again, run that workflow from main with the release's
 native-platforms run id. It refuses a repository that the release key

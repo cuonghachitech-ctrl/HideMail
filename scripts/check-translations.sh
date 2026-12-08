@@ -11,16 +11,16 @@ work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 cd "$repo_root"
 
-bash scripts/update-translation-template.sh "$work_dir/flectar-mail.pot"
-if ! diff -u lang/flectar-mail.pot "$work_dir/flectar-mail.pot"; then
-  echo "lang/flectar-mail.pot is out of date; run scripts/update-translation-template.sh." >&2
+bash scripts/update-translation-template.sh "$work_dir/hidemail.pot"
+if ! diff -u lang/hidemail.pot "$work_dir/hidemail.pot"; then
+  echo "lang/hidemail.pot is out of date; run scripts/update-translation-template.sh." >&2
   exit 1
 fi
 
 # Weblate writes the catalogs and merges new template strings into them, so
 # they may lag the template and keep Weblate's line wrapping. Check only that
 # each one compiles.
-for catalog in lang/*/LC_MESSAGES/flectar-mail.po; do
+for catalog in lang/*/LC_MESSAGES/hidemail.po; do
   msgfmt --check --check-header --check-format -o /dev/null "$catalog"
 done
 

@@ -21,7 +21,7 @@ native = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(native)
 
 ANDROID = Path(__file__).resolve().parents[1] / "platform/android"
-APP_JAVA = ANDROID / "gradle/app/src/main/java/com/flectar/mail"
+APP_JAVA = ANDROID / "gradle/app/src/main/java/com/cuonghachitech-ctrl/HideMail"
 JAVA_PRIMITIVES = {
     "boolean": "Z", "byte": "B", "char": "C", "short": "S",
     "int": "I", "long": "J", "float": "F", "double": "D", "void": "V",
@@ -44,7 +44,7 @@ def java_descriptor(java_type, imports, app_classes):
     elif outer in imports:
         qualified = imports[outer] + ("$" + inner.replace(".", "$") if inner else "")
     elif outer in app_classes:
-        qualified = "com.flectar.mail." + name.replace(".", "$")
+        qualified = "com.hachitech.hidemail." + name.replace(".", "$")
     else:
         # Java imports java.lang itself.
         qualified = "java.lang." + name
@@ -110,7 +110,7 @@ class JniExportsTests(unittest.TestCase):
 
     def test_every_native_declaration_is_required(self):
         declared = {
-            f"Java_com_flectar_mail_{source.stem}_{method}"
+            f"Java_com_hachitech_hidemail_{source.stem}_{method}"
             for source in APP_JAVA.glob("*.java")
             for method in re.findall(r"\bnative\s+\w+\s+(\w+)\s*\(", source.read_text())
         }
@@ -150,7 +150,7 @@ class JniExportsTests(unittest.TestCase):
                         native.verify_jni_exports(data, "fixture.so")
 
     def test_non_callable_symbols_do_not_satisfy_the_contract(self):
-        name = "Java_com_flectar_mail_FlectarActivity_nativeGoogleAuthorizationResult"
+        name = "Java_com_hachitech_hidemail_HideMailActivity_nativeGoogleAuthorizationResult"
         variants = {
             "hidden": f'__attribute__((visibility("hidden"))) void {name}(void) {{}}',
             "local": f"static void {name}(void) {{}}",
@@ -169,7 +169,7 @@ class JniExportsTests(unittest.TestCase):
     def test_apk_checks_each_packaged_abi(self):
         with tempfile.TemporaryDirectory() as directory:
             complete = self.build_library(directory)
-            name = "Java_com_flectar_mail_FlectarActivity_nativeGoogleAuthorizationResult"
+            name = "Java_com_hachitech_hidemail_HideMailActivity_nativeGoogleAuthorizationResult"
             incomplete = self.build_library(directory, (name, ""))
             apk = Path(directory) / "fixture.apk"
             for second_library in (complete, incomplete):
@@ -177,7 +177,7 @@ class JniExportsTests(unittest.TestCase):
                     for abi, app in (("arm64-v8a", complete), ("x86_64", second_library)):
                         # Host ELF fixtures represent each packaging location;
                         # they are never executed as Android code.
-                        archive.writestr(f"lib/{abi}/libflectar_mail_android.so", app)
+                        archive.writestr(f"lib/{abi}/libhidemail_android.so", app)
                         archive.writestr(f"lib/{abi}/libpdfium.so", complete)
                         notices = f"assets/licenses/PDFium/{abi}/pdfium-licenses"
                         archive.writestr(f"{notices}/build.json", "{}")

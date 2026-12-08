@@ -11,8 +11,8 @@ import { window } from '@kit.ArkUI';
 import { util } from '@kit.ArkTS';
 import { scanQr as scanWithKit } from './ScanQr';
 
-const LOG_TAG = 'FlectarOhos';
-const PRIVACY_STORE = 'flectar_ohos';
+const LOG_TAG = 'HideMailOhos';
+const PRIVACY_STORE = 'hidemail_ohos';
 const PRIVACY_KEY = 'privacy_accepted';
 // The system reports "not enabled" both before the first prompt and after a
 // refusal, so the page remembers that the prompt has already been shown.
@@ -23,7 +23,7 @@ const CONSENT_SHIELD_PATH = 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 
 const CONSENT_X_PATH = 'M18 6 L6 18 M6 6 L18 18';
 const CONSENT_CHECK_PATH = 'M20 6 L9 17 L5 12';
 // The XComponent, as both its native id and its component id.
-const SURFACE_ID = 'flectar_mail_surface';
+const SURFACE_ID = 'hidemail_surface';
 // One document is copied for the Files pane, whose transfers stop here.
 // Several are bounded by the free space alone, which a copy never takes
 // below the reserve. The same limits apply on Android and iOS.
@@ -43,7 +43,7 @@ const IME_PASTE_WINDOW = 2000;
 // Services the native module invokes from Rust; the closures run on the ArkTS
 // UI thread through a thread-safe function. `pickOpen`/`pickSave` are
 // request/response: the page reports the outcome through `submitBridgeResult`.
-interface FlectarBridge {
+interface HideMailBridge {
   openUrl: (url: string) => void;
   pickOpen: (requestId: number) => void;
   pickOpenMany: (requestId: number, limit: number) => void;
@@ -73,8 +73,8 @@ interface StagedFile {
 }
 
 // The exports of the native XComponent module (`onLoad` hands them over).
-interface FlectarNativeModule {
-  setBridge?: (bridge: FlectarBridge) => void;
+interface HideMailNativeModule {
+  setBridge?: (bridge: HideMailBridge) => void;
   submitBridgeResult?: (requestId: number, path: string, name: string, error: string) => boolean;
   pickerClosed?: (requestId: number) => void;
   imeCommit?: (text: string) => void;
@@ -92,8 +92,8 @@ interface FlectarNativeModule {
 @Entry
 @Component
 struct Index {
-  private nativeModule: FlectarNativeModule | undefined = undefined;
-  @StorageLink('flectarColorMode') @Watch('onColorModeChanged') colorMode: number =
+  private nativeModule: HideMailNativeModule | undefined = undefined;
+  @StorageLink('hidemailColorMode') @Watch('onColorModeChanged') colorMode: number =
     ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
   private imeAttached: boolean = false;
   private imeAttachPending: boolean = false;
@@ -146,9 +146,9 @@ struct Index {
     this.loadPrivacyConsent();
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      AppStorage.setOrCreate('flectarColorMode', context.config.colorMode ?? -1);
-      context.eventHub.on('flectarBackground', this.appBackgroundHandler);
-      context.eventHub.on('flectarMemoryLevel', this.memoryLevelHandler);
+      AppStorage.setOrCreate('hidemailColorMode', context.config.colorMode ?? -1);
+      context.eventHub.on('hidemailBackground', this.appBackgroundHandler);
+      context.eventHub.on('hidemailMemoryLevel', this.memoryLevelHandler);
     } catch (error) {
       hilog.error(0x0000, LOG_TAG, 'could not read the system color mode: %{public}s',
         (error as BusinessError).message);
@@ -198,8 +198,8 @@ struct Index {
     }
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      context.eventHub.off('flectarBackground', this.appBackgroundHandler);
-      context.eventHub.off('flectarMemoryLevel', this.memoryLevelHandler);
+      context.eventHub.off('hidemailBackground', this.appBackgroundHandler);
+      context.eventHub.off('hidemailMemoryLevel', this.memoryLevelHandler);
     } catch (error) {
       hilog.error(0x0000, LOG_TAG, 'background listener cleanup failed: %{public}s',
         (error as BusinessError).message);
@@ -240,7 +240,7 @@ struct Index {
         XComponent({
           id: SURFACE_ID,
           type: XComponentType.SURFACE,
-          libraryname: 'flectar_mail_ohos',
+          libraryname: 'hidemail_ohos',
         })
           .id(SURFACE_ID)
           .width('100%')
@@ -555,18 +555,18 @@ struct Index {
   private privacyPolicyUrl(): string {
     const language = this.privacyLanguage();
     if (language === 'zh_Hans') {
-      return 'https://flectar.com/zh-hans/mail/privacy/';
+      return 'https://github.com/cuonghachitech-ctrl/HideMail';
     }
     if (language === 'tr') {
-      return 'https://flectar.com/tr/mail/privacy/';
+      return 'https://github.com/cuonghachitech-ctrl/HideMail';
     }
     if (language === 'es') {
-      return 'https://flectar.com/es/mail/privacy/';
+      return 'https://github.com/cuonghachitech-ctrl/HideMail';
     }
     if (language === 'ru') {
-      return 'https://flectar.com/ru/mail/privacy/';
+      return 'https://github.com/cuonghachitech-ctrl/HideMail';
     }
-    return 'https://flectar.com/mail/privacy/';
+    return 'https://github.com/cuonghachitech-ctrl/HideMail';
   }
 
   private openPrivacyPolicy(): void {
@@ -659,7 +659,7 @@ struct Index {
   // system browser with an implicit Want, and import/export opens the system
   // document picker — neither is reachable from native code directly.
   private installBridge(context: object): void {
-    const nativeModule = context as FlectarNativeModule;
+    const nativeModule = context as HideMailNativeModule;
     if (nativeModule.setBridge === undefined) {
       hilog.error(0x0000, LOG_TAG, 'native module has no setBridge');
       return;
@@ -906,7 +906,7 @@ struct Index {
     }
   }
 
-  // Scan a QR code to pair devices in Flectar Mail Sync. ScanQr uses Scan
+  // Scan a QR code to pair devices in HideMail Sync. ScanQr uses Scan
   // Kit on HarmonyOS and reports the scanner unavailable on OpenHarmony.
   private async scanQr(requestId: number): Promise<void> {
     try {

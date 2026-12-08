@@ -2,7 +2,7 @@
 //! mail apps open as a message.
 
 use super::*;
-use flectar_mail_core::models::{ActionTarget, ForwardedMessage};
+use hidemail_core::models::{ActionTarget, ForwardedMessage};
 
 impl Composers {
     /// Forward the message `reader` shows as an attachment.
@@ -241,7 +241,7 @@ fn file_names(messages: &[ForwardedMessage], fallback: &str) -> Vec<(i64, String
     let mut names: Vec<(i64, String)> = Vec::with_capacity(messages.len());
     for message in messages {
         // The same name a received forward without one gets (#455).
-        let base = flectar_mail_core::mime::message_file_stem(&message.subject);
+        let base = hidemail_core::mime::message_file_stem(&message.subject);
         let base = if base.is_empty() { fallback } else { &base };
         let mut name = format!("{base}.eml");
         let mut number = 2;

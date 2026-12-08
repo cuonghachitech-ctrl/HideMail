@@ -38,8 +38,8 @@ slint::slint! {
         SidebarSectionHeader {
             y: 40px;
             width: parent.width;
-            label: "Flectar";
-            detail: "alex@flectar.com";
+            label: "HideMail";
+            detail: "alex@example.com";
             account-menu: true;
             toggled(open) => { root.account-toggles += 1; }
             check-mail => { root.checks += 1; }

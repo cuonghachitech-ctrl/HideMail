@@ -85,7 +85,7 @@ component UpdateNotice inherits Rectangle {
     open := TouchArea {
         width: parent.width - 38px;
         accessible-role: button;
-        accessible-label: @tr("Flectar Mail {} is out. Open its release page.", Updates.version);
+        accessible-label: @tr("HideMail {} is out. Open its release page.", Updates.version);
         accessible-action-default => { Updates.open-release(); }
         mouse-cursor: pointer;
         clicked => { Updates.open-release(); }
@@ -306,7 +306,7 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                         account-id: 0;
                         folder-id: -1;
                         mail-drop-enabled: true;
-                        icon: @image-url("../icons/lucide/filled/inbox-flectar.svg");
+                        icon: @image-url("../icons/lucide/filled/inbox-hidemail.svg");
                         // A saved search runs in the inbox's scope but has its own row.
                         selected: root.selected-scope == "Unified Inbox" && SavedSearchUi.selected-id < 0;
                         sidebar-background: root.background-color;
@@ -674,7 +674,7 @@ export component MailSidebar inherits CollapsibleWorkspaceSidebar {
                             || entry.mailbox.role == MailboxRole.starred);
                         mail-drop-copies: entry.mailbox.role == MailboxRole.starred;
                         left-padding: SidebarStyle.icon-left + entry.mailbox.depth * SidebarStyle.branch-indent;
-                        icon: entry.mailbox.role == MailboxRole.inbox ? @image-url("../icons/lucide/filled/inbox-flectar.svg")
+                        icon: entry.mailbox.role == MailboxRole.inbox ? @image-url("../icons/lucide/filled/inbox-hidemail.svg")
                             : entry.mailbox.role == MailboxRole.starred ? @image-url("../icons/lucide/filled/star.svg")
                             : entry.mailbox.role == MailboxRole.sent ? @image-url("../icons/lucide/filled/paper-airplane.svg")
                             : entry.mailbox.role == MailboxRole.archive ? @image-url("../icons/lucide/filled/archive.svg")

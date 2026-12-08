@@ -5,7 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-flectar-mail-core = { path = "../../../crates/flectar-mail-core" }
+hidemail-core = { path = "../../../crates/hidemail-core" }
 ashpd = { version = "0.11", default-features = false, features = ["async-std"] }
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 tokio = { version = "1", features = ["rt", "time"] }

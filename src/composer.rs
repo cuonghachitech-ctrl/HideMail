@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::rich_compose::{EditMark, EditState, PastedLayout};
-use flectar_mail_core::models::{
+use hidemail_core::models::{
     Address, AttachmentMeta, AutomaticCopies, CancelledSend, Importance, SaveDraftArgs,
     SenderIdentity, Settings, Signature,
 };
@@ -2974,7 +2974,7 @@ impl ComposeSession {
                     .and_then(|offer| offer.language),
                 None => None,
             };
-            Ok::<_, flectar_mail_core::error::CoreError>((
+            Ok::<_, hidemail_core::error::CoreError>((
                 settings.compose_target,
                 targets
                     .into_iter()
@@ -3088,7 +3088,7 @@ impl ComposeSession {
         revision: u64,
         range: std::ops::Range<usize>,
         plain: bool,
-        result: Result<Result<String, flectar_mail_core::error::CoreError>, tokio::task::JoinError>,
+        result: Result<Result<String, hidemail_core::error::CoreError>, tokio::task::JoinError>,
     ) {
         let Some(host) = self.host() else {
             return;
@@ -3202,7 +3202,7 @@ impl ComposeSession {
         revision: u64,
         range: std::ops::Range<usize>,
         selected: bool,
-        result: Result<Result<String, flectar_mail_core::error::CoreError>, tokio::task::JoinError>,
+        result: Result<Result<String, hidemail_core::error::CoreError>, tokio::task::JoinError>,
     ) {
         let Some(host) = self.host() else {
             return;
@@ -3695,7 +3695,7 @@ impl ComposeSession {
 
     /// The storage service the message's files go by link from, as its account says: the
     /// account's own Google Drive or OneDrive, else the Nextcloud or ownCloud server.
-    pub(super) fn link_service(&self) -> Option<flectar_mail_core::links::LinkService> {
+    pub(super) fn link_service(&self) -> Option<hidemail_core::links::LinkService> {
         let (composers, host) = (self.composers()?, self.host()?);
         let core = composers.core()?;
         let account_id = i64::from(host.ui().get_account_id());
@@ -5049,7 +5049,7 @@ impl ComposeSession {
             .and_then(|i| self.signatures.borrow().get(i).cloned());
         // The new signature takes the old one's place, in its formatting and with its
         // pictures, or goes above the quotation.
-        let at = flectar_mail_core::signatures::insertion_point(&body);
+        let at = hidemail_core::signatures::insertion_point(&body);
         let mut inserted = None;
         self.edit(|document| {
             let (selection, block) = document.replace_signature(
@@ -5164,7 +5164,7 @@ mod tests {
             name: None,
             avatar_url: None,
             provider: Provider::Generic,
-            auth_kind: flectar_mail_core::models::AuthKind::Password,
+            auth_kind: hidemail_core::models::AuthKind::Password,
             mail_protocol: MailProtocol::Imap,
             sync_state: "idle".into(),
             sync_error: None,

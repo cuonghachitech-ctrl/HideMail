@@ -3,7 +3,7 @@
 //! RFC 6154 or by their names, and Settings → Accounts can choose others.
 
 use super::*;
-use flectar_mail_core::models::AccountFolderRoles;
+use hidemail_core::models::AccountFolderRoles;
 use slint::SharedString;
 
 thread_local! {

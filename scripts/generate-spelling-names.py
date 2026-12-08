@@ -41,7 +41,7 @@ ALIASES = {"gug": "gn", "kmr": "ku"}
 
 def fetch(path):
     request = urllib.request.Request(
-        f"{CLDR}/{path}", headers={"User-Agent": "flectar-mail-ci (+https://github.com/flectar/mail)"}
+        f"{CLDR}/{path}", headers={"User-Agent": "hidemail-ci (+https://github.com/cuonghachitech-ctrl/HideMail)"}
     )
     try:
         with urllib.request.urlopen(request, timeout=60) as response:

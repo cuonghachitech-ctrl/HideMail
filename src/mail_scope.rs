@@ -6,8 +6,8 @@
 //! every consumer handles every kind of mailbox exhaustively.
 
 use crate::MailboxRole;
-use flectar_mail_core::autolabel::Category;
-use flectar_mail_core::models::{Account, Label};
+use hidemail_core::autolabel::Category;
+use hidemail_core::models::{Account, Label};
 use std::{fmt, str::FromStr};
 
 /// Mailboxes every account presents, in sidebar order.
@@ -397,7 +397,7 @@ mod tests {
         assert!(!Scope::Important.shows_mail_in(archive));
         assert!(!inbox(1).shows_mail_in(inbox(2)));
     }
-    use flectar_mail_core::models::{AuthKind, MailProtocol, Provider};
+    use hidemail_core::models::{AuthKind, MailProtocol, Provider};
 
     fn account(id: i64) -> Account {
         Account {
@@ -513,7 +513,7 @@ mod tests {
                 ),
                 label(false, category.keyword(), category.default_name()),
                 label(true, "", category.default_name()),
-                label(true, "FlectarMailAutoOther", category.default_name()),
+                label(true, "HideMailAutoOther", category.default_name()),
             ] {
                 assert_eq!(label_category(&other), None, "{other:?}");
                 assert_eq!(label_role(&other), MailboxRole::None);

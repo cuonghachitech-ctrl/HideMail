@@ -188,10 +188,10 @@ use favicon::{
     FaviconImage, FaviconImages, FaviconLoader, ProfileAvatarImages, ProfileAvatarLoader,
     physical_pixel_side,
 };
-use flectar_mail_core::config::Paths;
+use hidemail_core::config::Paths;
 #[cfg(test)]
-use flectar_mail_core::models::ThreadCursor;
-use flectar_mail_core::models::{
+use hidemail_core::models::ThreadCursor;
+use hidemail_core::models::{
     Account, AccountConfig, AddPasswordAccountArgs, CalendarConnection, CardDavConnection,
     CheckInterval, ConnectionSecurity, ContactRecord, ContactRecordCursor, ContactRecordPage,
     CreateEventArgs, DraftAttachmentIn, Label, ListOrder, LoginMethod, MailConnectionSettings,
@@ -806,7 +806,7 @@ struct InboxState {
     account_activity: account_status::AccountActivity,
     account_configs: Vec<AccountConfig>,
     /// Mail kept in folders on this device, which belongs to no account.
-    local_mail: Option<flectar_mail_core::models::LocalMail>,
+    local_mail: Option<hidemail_core::models::LocalMail>,
     /// Counts reloads of `local_mail`, so an earlier one never lands after a
     /// later one.
     local_mail_reloads: u64,
@@ -826,7 +826,7 @@ struct InboxState {
     remote_images_enabled: bool,
     remote_images_override_id: Option<i32>,
     /// When an opened unread message counts as read.
-    mark_read: flectar_mail_core::models::MarkRead,
+    mark_read: hidemail_core::models::MarkRead,
     /// Whether the mail list shows conversations or each message on its own.
     grouping: MailGrouping,
     /// A scheduled send is being sent now, cancelled or moved. The mail
@@ -1181,12 +1181,12 @@ fn perform_mail_drop(
 /// lines of each message's text.
 pub(crate) fn apply_list_rows(app: &AppWindow, settings: &Settings) {
     app.set_mail_compact_rows(
-        settings.list_density == flectar_mail_core::models::ListDensity::Compact,
+        settings.list_density == hidemail_core::models::ListDensity::Compact,
     );
     app.set_mail_preview_lines(i32::from(
         settings
             .preview_lines
-            .min(flectar_mail_core::models::MAX_PREVIEW_LINES),
+            .min(hidemail_core::models::MAX_PREVIEW_LINES),
     ));
 }
 
@@ -1351,15 +1351,15 @@ fn bundled_language_for_locale(locale: &str) -> Option<&'static str> {
     (!is_traditional).then_some("zh_Hans")
 }
 
-/// The app's privacy policy on flectar.com, in the UI language when the site
+/// The app's privacy policy on github.com/cuonghachitech-ctrl/HideMail, in the UI language when the site
 /// has that translation and in English otherwise.
 fn privacy_policy_url(language: &str) -> &'static str {
     match language {
-        "es" => "https://flectar.com/es/mail/privacy/",
-        "ru" => "https://flectar.com/ru/mail/privacy/",
-        "tr" => "https://flectar.com/tr/mail/privacy/",
-        "zh_Hans" => "https://flectar.com/zh-hans/mail/privacy/",
-        _ => "https://flectar.com/mail/privacy/",
+        "es" => "https://github.com/cuonghachitech-ctrl/HideMail",
+        "ru" => "https://github.com/cuonghachitech-ctrl/HideMail",
+        "tr" => "https://github.com/cuonghachitech-ctrl/HideMail",
+        "zh_Hans" => "https://github.com/cuonghachitech-ctrl/HideMail",
+        _ => "https://github.com/cuonghachitech-ctrl/HideMail",
     }
 }
 
@@ -1485,7 +1485,7 @@ impl InboxState {
             profile_avatar_tx,
             remote_images_enabled,
             remote_images_override_id: None,
-            mark_read: flectar_mail_core::models::MarkRead::Immediately,
+            mark_read: hidemail_core::models::MarkRead::Immediately,
             grouping: MailGrouping::Conversations,
             changing_send: false,
             list_order: ListOrder::NewestFirst,
@@ -1722,18 +1722,18 @@ pub struct PlatformContext {
     /// The system's spell checker, where the app has none of its own for the
     /// platform: Android's. `None` elsewhere.
     pub spelling: Option<Arc<dyn SpellingHost>>,
-    /// The phone's QR code scanner, for pairing devices in Flectar Mail
+    /// The phone's QR code scanner, for pairing devices in HideMail
     /// Sync. `None` on computers, which show codes but don't scan them.
     pub qr_scanner: Option<Arc<dyn QrScannerHost>>,
     pub paths: Paths,
     pub documents: Arc<dyn documents::DocumentProvider>,
-    pub credentials: flectar_mail_core::accounts::credentials::CredentialStoreHandle,
-    pub oauth_redirects: flectar_mail_core::oauth::redirect::OAuthRedirectBrokerHandle,
+    pub credentials: hidemail_core::accounts::credentials::CredentialStoreHandle,
+    pub oauth_redirects: hidemail_core::oauth::redirect::OAuthRedirectBrokerHandle,
 }
 
 impl PlatformContext {
     #[cfg(desktop)]
-    pub fn desktop() -> Result<Self, flectar_mail_core::error::CoreError> {
+    pub fn desktop() -> Result<Self, hidemail_core::error::CoreError> {
         let paths = Paths::default_dirs()?;
         let credentials = desktop_credential_store(&paths);
         Ok(Self {
@@ -1747,7 +1747,7 @@ impl PlatformContext {
             documents: documents::default_provider(),
             credentials,
             oauth_redirects: Arc::new(
-                flectar_mail_core::oauth::redirect::LoopbackRedirectBroker::default(),
+                hidemail_core::oauth::redirect::LoopbackRedirectBroker::default(),
             ),
         })
     }
@@ -1758,8 +1758,8 @@ impl PlatformContext {
         data_root: PathBuf,
         cache_dir: PathBuf,
         documents: Arc<dyn documents::DocumentProvider>,
-        credentials: flectar_mail_core::accounts::credentials::CredentialStoreHandle,
-        oauth_redirects: flectar_mail_core::oauth::redirect::OAuthRedirectBrokerHandle,
+        credentials: hidemail_core::accounts::credentials::CredentialStoreHandle,
+        oauth_redirects: hidemail_core::oauth::redirect::OAuthRedirectBrokerHandle,
     ) -> Self {
         Self {
             paths: Self::app_private_paths(data_root, cache_dir),
@@ -1785,7 +1785,7 @@ impl PlatformContext {
 #[cfg(desktop)]
 fn desktop_credential_store(
     paths: &Paths,
-) -> flectar_mail_core::accounts::credentials::CredentialStoreHandle {
+) -> hidemail_core::accounts::credentials::CredentialStoreHandle {
     #[cfg(all(linux_desktop, debug_assertions))]
     if isolated_container_without_secret_service() {
         let path = paths.data_dir.join("credentials-v1.json");
@@ -1794,13 +1794,13 @@ fn desktop_credential_store(
             "credential: no D-Bus session in development container; using debug-only plaintext storage"
         );
         return Arc::new(
-            flectar_mail_core::accounts::credentials::DevelopmentFileCredentialStore::new(path),
+            hidemail_core::accounts::credentials::DevelopmentFileCredentialStore::new(path),
         );
     }
     #[cfg(all(linux_desktop, feature = "flatpak"))]
     return flatpak_secrets::credential_store(paths);
     #[cfg(not(all(linux_desktop, feature = "flatpak")))]
-    Arc::new(flectar_mail_core::accounts::credentials::SystemCredentialStore::for_profile(paths))
+    Arc::new(hidemail_core::accounts::credentials::SystemCredentialStore::for_profile(paths))
 }
 
 #[cfg(all(linux_desktop, debug_assertions))]
@@ -1855,7 +1855,7 @@ fn startup_diagnostic_id(error: &str) -> String {
 
 fn startup_diagnostics(paths: &Paths, diagnostic_id: &str, error: &str) -> String {
     format!(
-        "Flectar Mail {}\nplatform={}\nabi={}\ndiagnostic_id={}\nmail_db={}\ncalendar_db={}\nmail_db_exists={}\ncalendar_db_exists={}\nstartup_error={}\n",
+        "HideMail {}\nplatform={}\nabi={}\ndiagnostic_id={}\nmail_db={}\ncalendar_db={}\nmail_db_exists={}\ncalendar_db_exists={}\nstartup_error={}\n",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -1871,8 +1871,8 @@ fn startup_diagnostics(paths: &Paths, diagnostic_id: &str, error: &str) -> Strin
 fn spawn_startup_load(
     runtime: &tokio::runtime::Handle,
     paths: Paths,
-    credentials: flectar_mail_core::accounts::credentials::CredentialStoreHandle,
-    oauth_redirects: flectar_mail_core::oauth::redirect::OAuthRedirectBrokerHandle,
+    credentials: hidemail_core::accounts::credentials::CredentialStoreHandle,
+    oauth_redirects: hidemail_core::oauth::redirect::OAuthRedirectBrokerHandle,
     startup_tx: UiSender<StartupUpdate>,
     metrics: StartupMetrics,
 ) {
@@ -1887,7 +1887,7 @@ fn spawn_startup_load(
             }
         }
         // Rows saved in the other grouping would be replaced at once.
-        let grouping = flectar_mail_core::startup_presentation(&paths).grouping;
+        let grouping = hidemail_core::startup_presentation(&paths).grouping;
         let warm = load_warm_start_snapshot(&paths.warm_start_file())
             .await
             .filter(|snapshot| snapshot.grouping == grouping);
@@ -1953,7 +1953,7 @@ fn spawn_startup_load(
 }
 
 /// Keep the launcher's activation token and clear it from the environment,
-/// so programs Flectar Mail starts do not inherit it.
+/// so programs HideMail starts do not inherit it.
 ///
 /// # Safety
 ///
@@ -1981,9 +1981,9 @@ pub fn run_desktop(platform: PlatformContext) -> Result<(), Box<dyn std::error::
 pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> {
     let startup_metrics = StartupMetrics::from_environment();
     let benchmark_tray = startup_metrics.enabled()
-        && std::env::var_os("FLECTAR_BENCHMARK_TRAY_INTERVAL_MS").is_some();
+        && std::env::var_os("HIDEMAIL_BENCHMARK_TRAY_INTERVAL_MS").is_some();
     let benchmark_disable_background =
-        std::env::var("FLECTAR_BENCHMARK_DISABLE_SYNC").as_deref() == Ok("1");
+        std::env::var("HIDEMAIL_BENCHMARK_DISABLE_SYNC").as_deref() == Ok("1");
     normalize_appimage_environment();
     // Overlaps the system's font lookups with the rest of startup.
     han_fallback::warm_up();
@@ -2027,11 +2027,11 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             Ok(Acquired::Forwarded) => return Ok(()),
             Ok(Acquired::Unresponsive(error)) => {
                 return Err(
-                    format!("Flectar Mail is already running but did not respond: {error}").into(),
+                    format!("HideMail is already running but did not respond: {error}").into(),
                 );
             }
             Err(error) => {
-                eprintln!("could not coordinate with other Flectar Mail processes: {error}");
+                eprintln!("could not coordinate with other HideMail processes: {error}");
                 None
             }
         }
@@ -2051,7 +2051,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let preferred_renderer = renderer_preferences::load(&renderer_preference_path);
     let requested_renderer = renderer_preferences::requested(preferred_renderer);
     eprintln!(
-        "FLECTAR_RENDERER {}",
+        "HIDEMAIL_RENDERER {}",
         serde_json::json!({
             "event": "requested", "pid": std::process::id(),
             "preferred": preferred_renderer.key(), "requested": requested_renderer.key(),
@@ -2061,7 +2061,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     // Read before the backend is selected: native frame attributes are fixed
     // when the window is created. This is the same zero-wait lookup used for
     // the rest of the first frame's presentation state.
-    let startup_presentation = flectar_mail_core::startup_presentation(&platform.paths);
+    let startup_presentation = hidemail_core::startup_presentation(&platform.paths);
     let window_frame = startup_presentation.window_frame.as_deref().map_or_else(
         window_chrome::WindowFrame::default,
         window_chrome::WindowFrame::parse,
@@ -2076,7 +2076,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     let (use_wgpu, cpu_renderer) = (false, platform::select_renderer()?);
 
     eprintln!(
-        "FLECTAR_RENDERER {}",
+        "HIDEMAIL_RENDERER {}",
         serde_json::json!({
             "event": "selected", "pid": std::process::id(),
             "preferred": preferred_renderer.key(), "requested": requested_renderer.key(),
@@ -2088,13 +2088,13 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         })
     );
 
-    // Match resources/com.flectar.mail.desktop so Wayland compositors and XDG
+    // Match resources/com.hachitech.hidemail.desktop so Wayland compositors and XDG
     // window managers can associate the native window with the installed icon.
     #[cfg(all(
         unix,
         not(any(mobile, target_os = "macos"))
     ))]
-    slint::set_xdg_app_id("com.flectar.mail")?;
+    slint::set_xdg_app_id("com.hachitech.hidemail")?;
 
     // Register the deterministic emoji face and the Han fallback before any
     // initial text is measured.
@@ -2235,21 +2235,21 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         eprintln!("email images unavailable: {error}");
     }
     #[cfg(desktop)]
-    if let Some(value) = std::env::var_os("FLECTAR_PREVIEW_SIZE") {
+    if let Some(value) = std::env::var_os("HIDEMAIL_PREVIEW_SIZE") {
         match value.to_str().map(parse_preview_window_size) {
             Some(Ok(size)) => app.window().set_size(size),
-            Some(Err(error)) => eprintln!("ignoring FLECTAR_PREVIEW_SIZE: {error}"),
-            None => eprintln!("ignoring FLECTAR_PREVIEW_SIZE: value is not valid UTF-8"),
+            Some(Err(error)) => eprintln!("ignoring HIDEMAIL_PREVIEW_SIZE: {error}"),
+            None => eprintln!("ignoring HIDEMAIL_PREVIEW_SIZE: value is not valid UTF-8"),
         }
     }
     app.set_compose_from_label(app.global::<I18n>().invoke_no_connected_account());
     app.set_remote_images_available(cfg!(feature = "remote-content"));
     app.set_remote_images_enabled(false);
     app.set_google_oauth_bundled(
-        flectar_mail_core::oauth::providers::has_bundled_credentials(Provider::Gmail),
+        hidemail_core::oauth::providers::has_bundled_credentials(Provider::Gmail),
     );
     app.set_microsoft_oauth_bundled(
-        flectar_mail_core::oauth::providers::has_bundled_credentials(Provider::Microsoft),
+        hidemail_core::oauth::providers::has_bundled_credentials(Provider::Microsoft),
     );
     // A start in the tray needs its icon now; a visible start registers it
     // once full settings are applied, after the first frame.
@@ -2321,13 +2321,13 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     let info = device.adapter_info();
                     if let Err(error) = initialized {
                         email_renderer_for_notifier.borrow_mut().teardown_gpu();
-                        eprintln!("FLECTAR_RENDERER {}", serde_json::json!({
+                        eprintln!("HIDEMAIL_RENDERER {}", serde_json::json!({
                             "event": "email_gpu_init_fallback", "slint": "femtovg-wgpu",
                             "blitz": "vello-cpu", "error": error.clone(),
                         }));
                         email_gpu_unavailable = Some(error);
                     }
-                    eprintln!("FLECTAR_RENDERER {}", serde_json::json!({
+                    eprintln!("HIDEMAIL_RENDERER {}", serde_json::json!({
                         "event": "gpu_ready", "wgpu_version": 30,
                         "backend": format!("{:?}", info.backend), "adapter": info.name,
                         "device_type": format!("{:?}", info.device_type),
@@ -2425,7 +2425,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     }
                     Ok(None) => {}
                     Err(gpu_error) => {
-                        eprintln!("FLECTAR_RENDERER {}", serde_json::json!({
+                        eprintln!("HIDEMAIL_RENDERER {}", serde_json::json!({
                             "event": "email_render_fallback", "slint": "femtovg-wgpu",
                             "blitz": "vello-cpu", "error": gpu_error,
                         }));
@@ -2896,7 +2896,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         apply_contact_rows(&app, &contacts_for_new);
     });
 
-    app.on_usable_contact_email(|email| flectar_mail_core::carddav::vcard::usable_email(&email));
+    app.on_usable_contact_email(|email| hidemail_core::carddav::vcard::usable_email(&email));
     let values_app = app.as_weak();
     app.on_add_contact_value(move |kind| {
         let Some(app) = values_app.upgrade() else {
@@ -3607,7 +3607,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             .map(|event| event.is_local)
         else {
             app.set_sync_status(UiMessage::plain(
-                "Only events created in Flectar Mail can be deleted.",
+                "Only events created in HideMail can be deleted.",
             ));
             return;
         };
@@ -4195,7 +4195,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     || state.connected_accounts.iter().any(|account| {
                         account.id == folder.account_id
                             && account.mail_protocol
-                                == flectar_mail_core::models::MailProtocol::Pop3
+                                == hidemail_core::models::MailProtocol::Pop3
                     })
             })
     });
@@ -4337,7 +4337,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
         let scope = label_listing_state.borrow().scope;
         let updates = label_listing_updates.clone();
         label_listing_runtime.spawn(async move {
-            use flectar_mail_core::models::LabelListVisibility;
+            use hidemail_core::models::LabelListVisibility;
             let visibility = if listed {
                 LabelListVisibility::Show
             } else {
@@ -4533,7 +4533,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                         apply_local_mail(
                             &app,
                             &mail_metadata_state,
-                            local_mail.map(|account_id| flectar_mail_core::models::LocalMail {
+                            local_mail.map(|account_id| hidemail_core::models::LocalMail {
                                 account_id,
                                 messages: 0,
                                 bytes: 0,
@@ -6712,13 +6712,13 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
                     }
                 }
                 [
-                    flectar_mail_core::models::ActionTarget::Threads(threads),
-                    flectar_mail_core::models::ActionTarget::Messages(messages),
+                    hidemail_core::models::ActionTarget::Threads(threads),
+                    hidemail_core::models::ActionTarget::Messages(messages),
                 ]
                 .into_iter()
                 .filter(|target| match target {
-                    flectar_mail_core::models::ActionTarget::Threads(ids)
-                    | flectar_mail_core::models::ActionTarget::Messages(ids) => !ids.is_empty(),
+                    hidemail_core::models::ActionTarget::Threads(ids)
+                    | hidemail_core::models::ActionTarget::Messages(ids) => !ids.is_empty(),
                 })
                 .collect::<Vec<_>>()
             };
@@ -7310,7 +7310,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
             return;
         };
         startup::refresh_oauth_availability(&app);
-        if flectar_mail_core::oauth::providers::resolve_credentials(provider).is_err() {
+        if hidemail_core::oauth::providers::resolve_credentials(provider).is_err() {
             app.set_sync_status(UiMessage::plain(
                 "Add app keys in Sign-in settings to enable this provider.",
             ));
@@ -8801,21 +8801,21 @@ mod tests {
         assert!(
             filtered
                 .iter()
-                .any(|email| email.account == "Flectar Support")
+                .any(|email| email.account == "HideMail Support")
         );
-        assert!(filtered.iter().any(|email| email.account == "Flectar"));
+        assert!(filtered.iter().any(|email| email.account == "HideMail"));
     }
 
     #[test]
     fn folder_scope_and_search_can_be_combined() {
         let messages = fixture_messages();
-        let flectar = messages
+        let hidemail = messages
             .iter()
-            .find(|message| message.account == "Flectar")
+            .find(|message| message.account == "HideMail")
             .unwrap()
             .account_id;
         let scope = Scope::Account {
-            account_id: flectar,
+            account_id: hidemail,
             mailbox: StandardMailbox::Inbox,
         };
         let filtered = filtered_messages(&messages, scope, "calendar", "All mail", None);
@@ -8914,7 +8914,7 @@ mod tests {
 
     #[test]
     fn selecting_a_contact_replaces_the_active_token() {
-        let contact = flectar_mail_core::models::Address {
+        let contact = hidemail_core::models::Address {
             name: Some("Maya Chen".to_owned()),
             email: "maya@example.com".to_owned(),
         };
@@ -9010,7 +9010,7 @@ mod tests {
         assert_eq!(title(MailboxRole::Scheduled, "", false), "Scheduled");
         assert_eq!(title(MailboxRole::None, "Person", true), "Receipts");
         // The automatic categories are named by their roles as well.
-        for category in flectar_mail_core::autolabel::Category::ALL {
+        for category in hidemail_core::autolabel::Category::ALL {
             let role = mail_scope::category_role(category);
             assert_eq!(words.invoke_name(role), category.default_name());
             assert_eq!(title(role, "", false), category.default_name());
@@ -9045,7 +9045,7 @@ mod tests {
             assert_eq!(title(MailboxRole::None, "", false), "Receipts");
             // Whatever a catalog calls the categories, a title names one by
             // the same words as its role.
-            for category in flectar_mail_core::autolabel::Category::ALL {
+            for category in hidemail_core::autolabel::Category::ALL {
                 let role = mail_scope::category_role(category);
                 let name = words.invoke_name(role);
                 assert_eq!(title(role, "", false), name);
@@ -9056,13 +9056,13 @@ mod tests {
     #[test]
     fn privacy_policy_opens_in_the_ui_language() {
         for (language, url) in [
-            ("en", "https://flectar.com/mail/privacy/"),
-            ("es", "https://flectar.com/es/mail/privacy/"),
-            ("ru", "https://flectar.com/ru/mail/privacy/"),
-            ("tr", "https://flectar.com/tr/mail/privacy/"),
-            ("zh_Hans", "https://flectar.com/zh-hans/mail/privacy/"),
+            ("en", "https://github.com/cuonghachitech-ctrl/HideMail"),
+            ("es", "https://github.com/cuonghachitech-ctrl/HideMail"),
+            ("ru", "https://github.com/cuonghachitech-ctrl/HideMail"),
+            ("tr", "https://github.com/cuonghachitech-ctrl/HideMail"),
+            ("zh_Hans", "https://github.com/cuonghachitech-ctrl/HideMail"),
             // A catalog the site has no translated policy for.
-            ("de", "https://flectar.com/mail/privacy/"),
+            ("de", "https://github.com/cuonghachitech-ctrl/HideMail"),
         ] {
             assert_eq!(privacy_policy_url(language), url, "{language}");
         }

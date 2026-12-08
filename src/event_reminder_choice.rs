@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::settings_controller::{REMINDER_LEADS, next_lead};
-use flectar_mail_core::ReminderChoice;
+use hidemail_core::ReminderChoice;
 use slint::SharedString;
 
 /// The event whose reminders show, and what they are.

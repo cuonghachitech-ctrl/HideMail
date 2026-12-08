@@ -86,14 +86,14 @@ public static class PackagedApp
 
 $Package = (Resolve-Path $Package).Path
 $identity = Get-PackageIdentity $Package
-$work = Join-Path ([IO.Path]::GetTempPath()) "flectar-msix-test-$([guid]::NewGuid())"
+$work = Join-Path ([IO.Path]::GetTempPath()) "hidemail-msix-test-$([guid]::NewGuid())"
 New-Item -ItemType Directory $work | Out-Null
 $signed = Join-Path $work (Split-Path $Package -Leaf)
 Copy-Item $Package $signed
 
 # The signing certificate's subject must equal the manifest's publisher.
 $certificate = New-SelfSignedCertificate -Type Custom -Subject $identity.Publisher `
-    -KeyUsage DigitalSignature -FriendlyName 'Flectar Mail package test' `
+    -KeyUsage DigitalSignature -FriendlyName 'HideMail package test' `
     -CertStoreLocation 'Cert:\CurrentUser\My' `
     -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
 $trustedCertificate = "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)"
@@ -112,11 +112,11 @@ try {
     $installed | Format-List Name, PackageFullName, Architecture, Version, InstallLocation
 
     $packageData = Join-Path $env:LOCALAPPDATA "Packages\$($installed.PackageFamilyName)"
-    $database = Join-Path $packageData 'LocalCache\Roaming\flectar-mail\flectar-mail.db'
-    $unpackagedData = Join-Path $env:APPDATA 'flectar-mail'
+    $database = Join-Path $packageData 'LocalCache\Roaming\hidemail\hidemail.db'
+    $unpackagedData = Join-Path $env:APPDATA 'hidemail'
     $hadUnpackagedData = Test-Path $unpackagedData
 
-    $processId = [PackagedApp]::Start("$($installed.PackageFamilyName)!FlectarMail")
+    $processId = [PackagedApp]::Start("$($installed.PackageFamilyName)!HideMail")
     $deadline = (Get-Date).AddSeconds(90)
     while (-not (Test-Path $database)) {
         if (-not (Get-Process -Id $processId -ErrorAction SilentlyContinue)) {

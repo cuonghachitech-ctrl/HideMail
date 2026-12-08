@@ -3,7 +3,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
-const LOG_TAG = 'FlectarOhos';
+const LOG_TAG = 'HideMailOhos';
 // Scan Kit rejects with this when the person closes the scanner.
 const SCAN_CANCELED = 1000500002;
 

@@ -16,8 +16,8 @@
 use core::ffi::{CStr, c_char};
 use std::net::Ipv6Addr;
 
-use flectar_mail::flectar_mail_core::net::proxy::Bypass;
-use flectar_mail::platform::{SystemProxies, configure_system_proxy};
+use hidemail::hidemail_core::net::proxy::Bypass;
+use hidemail::platform::{SystemProxies, configure_system_proxy};
 use url::Url;
 
 const MAX_STR: usize = 256;
@@ -43,7 +43,7 @@ unsafe extern "C" {
     fn OH_NetConn_GetDefaultHttpProxy(proxy: *mut NetConnHttpProxy) -> i32;
 }
 
-/// Install the system-proxy reader. Call before `flectar_mail::run`, which
+/// Install the system-proxy reader. Call before `hidemail::run`, which
 /// starts the first connections. A changed system proxy is seen when the
 /// shared cache's minute expires.
 pub(super) fn install() {

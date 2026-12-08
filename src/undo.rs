@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::mail_work::UndoableBatch;
-use flectar_mail_core::models::QueueSendResult;
+use hidemail_core::models::QueueSendResult;
 
 /// How long "Message sent." stays.
 const SENT_NOTICE_FOR: Duration = Duration::from_secs(4);

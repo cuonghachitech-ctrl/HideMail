@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Close the app from its window and require a clean exit.
 
-Usage: python scripts/test-clean-exit.py target/package/windows/flectar-mail.exe [--gdi]
+Usage: python scripts/test-clean-exit.py target/package/windows/hidemail.exe [--gdi]
 
 Starts the app with the current user's profile (a fresh one on CI), waits
 until its local data is ready, posts WM_CLOSE to its window the way the title
@@ -28,7 +28,7 @@ import threading
 import time
 from pathlib import Path
 
-METRIC_PREFIX = "FLECTAR_STARTUP_METRIC "
+METRIC_PREFIX = "HIDEMAIL_STARTUP_METRIC "
 DXGI_PRESENT = "Slint: Presenting software frames through DXGI"
 GDI_FALLBACK = "Presenting through DXGI"
 READY_EVENT = "core_ready_frame"
@@ -184,7 +184,7 @@ def windows_outside_work_area(pid):
 
 def profile_dirs():
     """The desktop profile: data under %APPDATA%, caches under %LOCALAPPDATA%."""
-    return [Path(os.environ[name]) / "flectar-mail" for name in ("APPDATA", "LOCALAPPDATA")]
+    return [Path(os.environ[name]) / "hidemail" for name in ("APPDATA", "LOCALAPPDATA")]
 
 
 def remove(paths):
@@ -248,7 +248,7 @@ def fail(message, output):
 def main(binary, gdi=False):
     if os.name != "nt":
         sys.exit("test-clean-exit.py closes a native Windows window; run it on Windows")
-    environment = dict(os.environ, FLECTAR_STARTUP_METRICS="1")
+    environment = dict(os.environ, HIDEMAIL_STARTUP_METRICS="1")
     if gdi:
         environment["SLINT_SOFTWARE_GDI"] = "1"
     # Only a profile this run creates is removed, never one that was there.

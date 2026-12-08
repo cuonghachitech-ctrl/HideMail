@@ -6,8 +6,8 @@ use crate::email_document::{append_escaped, quoted_body};
 use crate::rich_compose::QUOTE_MARKER;
 
 /// Marks the quote this composer appended, so a reopened draft finds it.
-const QUOTE_CLASS: &str = "flectar-quote";
-const FORWARD_CLASS: &str = "flectar-forward";
+const QUOTE_CLASS: &str = "hidemail-quote";
+const FORWARD_CLASS: &str = "hidemail-forward";
 /// The quote style mail clients have long sent, a thin rule at the left.
 const BLOCKQUOTE_STYLE: &str = "margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex";
 /// Keeps a blank line between what the user wrote and the quote.
@@ -34,7 +34,7 @@ impl ComposeQuote {
         let mut plain = String::with_capacity(attribution.len() + text.len() + 64);
         plain.push_str(attribution);
         for line in text.lines() {
-            let (depth, content) = flectar_mail_core::mime::flowed::quote_marks(line);
+            let (depth, content) = hidemail_core::mime::flowed::quote_marks(line);
             plain.push('\n');
             plain.extend(std::iter::repeat_n('>', depth + 1));
             if !content.is_empty() {
@@ -297,7 +297,7 @@ mod tests {
         );
         assert_eq!(
             quote.html,
-            "<div class=\"flectar-quote\"><div>On Mon, Maya &lt;maya@example.com&gt; wrote:<br></div>\
+            "<div class=\"hidemail-quote\"><div>On Mon, Maya &lt;maya@example.com&gt; wrote:<br></div>\
              <blockquote type=\"cite\" style=\"margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex\">\
              <p>First <b>line</b></p></blockquote></div>"
         );
@@ -359,7 +359,7 @@ mod tests {
         );
         assert_eq!(
             forward.html,
-            "<div class=\"flectar-quote flectar-forward\"><div>---------- Forwarded message ----------<br>\
+            "<div class=\"hidemail-quote hidemail-forward\"><div>---------- Forwarded message ----------<br>\
              From: Maya &lt;maya@example.com&gt;<br></div><br><p>Body</p></div>"
         );
     }
@@ -445,8 +445,8 @@ mod tests {
 
         // A server's sanitized copy keeps the class among other attributes.
         let served = html.replace(
-            "<div class=\"flectar-quote\">",
-            "<div style=\"x\" class=\"flectar-quote\">",
+            "<div class=\"hidemail-quote\">",
+            "<div style=\"x\" class=\"hidemail-quote\">",
         );
         assert!(ComposeQuote::split_saved(&served, &text, |_| Some("Thanks!".len())).is_some());
         let wrapped = format!("<html><body>{html}\r\n</body>\n</html>\n");
@@ -462,7 +462,7 @@ mod tests {
         assert!(ComposeQuote::split_saved("<div>Thanks!</div>", &text, |_| Some(0)).is_none());
         assert!(ComposeQuote::split_saved(&html, &text, |_| None).is_none());
         assert!(
-            ComposeQuote::split_saved("<div class=\"flectar-quoted\">x</div>", "x", |_| Some(0))
+            ComposeQuote::split_saved("<div class=\"hidemail-quoted\">x</div>", "x", |_| Some(0))
                 .is_none()
         );
     }

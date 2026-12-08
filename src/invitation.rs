@@ -9,7 +9,7 @@ use super::*;
 use crate::calendar::LocalCalendarState;
 use crate::date_format::DateFormats;
 use chrono::{Datelike, NaiveDateTime, Timelike, Utc};
-use flectar_mail_core::models::{InvitationCard, InvitationKind};
+use hidemail_core::models::{InvitationCard, InvitationKind};
 use std::future::Future;
 
 /// How many guests the card names before "and N more".

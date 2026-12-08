@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
 #include <stdbool.h>
 
-extern void flectar_memory_pressure(bool critical);
+extern void hidemail_memory_pressure(bool critical);
 
 // Forward UIKit's memory signals to Rust, which frees caches it can rebuild
 // and returns free pages. A memory warning is critical; entering the
@@ -17,14 +17,14 @@ void install_memory_pressure_observers(void) {
                                  queue:NSOperationQueue.mainQueue
                             usingBlock:^(NSNotification *notification) {
                 (void)notification;
-                flectar_memory_pressure(true);
+                hidemail_memory_pressure(true);
             }];
             [center addObserverForName:UIApplicationDidEnterBackgroundNotification
                                 object:nil
                                  queue:NSOperationQueue.mainQueue
                             usingBlock:^(NSNotification *notification) {
                 (void)notification;
-                flectar_memory_pressure(false);
+                hidemail_memory_pressure(false);
             }];
         });
     });

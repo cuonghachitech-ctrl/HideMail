@@ -1,9 +1,9 @@
-//! Flectar Mail shell for OpenHarmony.
+//! HideMail shell for OpenHarmony.
 //!
 //! Mirrors `platform/android/src/lib.rs`: a thin cdylib that builds the
 //! `PlatformContext` (app-private paths, the Asset Store credential store, the
 //! host document provider and the OAuth broker) and hands it to
-//! `flectar_mail::run`, while the UI runs on the `slint-ohos-backend` platform.
+//! `hidemail::run`, while the UI runs on the `slint-ohos-backend` platform.
 //!
 //! The ArkTS page owns the services native code cannot reach: opening the
 //! system browser with a Want, the document pickers and the soft keyboard. See
@@ -18,8 +18,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use flectar_mail::flectar_mail_core::accounts::credentials::{CredentialStore, Slot};
-use flectar_mail::flectar_mail_core::error::{CoreError, Result as CoreResult};
+use hidemail::hidemail_core::accounts::credentials::{CredentialStore, Slot};
+use hidemail::hidemail_core::error::{CoreError, Result as CoreResult};
 use slint_ohos_backend::ffi::{self, napi_env, napi_value};
 
 mod bridge;
@@ -29,8 +29,8 @@ mod metered;
 mod proxy;
 
 /// NAPI module name; must match the XComponent `libraryname` in the ArkTS page
-/// (the loader resolves it to `libflectar_mail_ohos.so`).
-const MODULE_NAME: &[u8] = b"flectar_mail_ohos\0";
+/// (the loader resolves it to `libhidemail_ohos.so`).
+const MODULE_NAME: &[u8] = b"hidemail_ohos\0";
 
 /// App-private roots as seen from inside the app process (sandbox paths).
 const APP_DATA_ROOT: &str = "/data/storage/el2/base/files";
@@ -85,7 +85,7 @@ mod observability {
                 0,
                 4,
                 0xD00D,
-                c"flectar-mail".as_ptr(),
+                c"hidemail".as_ptr(),
                 c"%{public}s".as_ptr(),
                 buffer.as_ptr().cast::<core::ffi::c_char>(),
             );
@@ -274,24 +274,24 @@ fn configure_native_libraries() -> std::result::Result<(), String> {
         .parent()
         .ok_or("the native library path has no directory")?;
     slint_ohos_backend::ohos_info!("mail: native libraries in {}", directory.display());
-    flectar_mail::platform::configure_pdfium(directory.to_path_buf())
+    hidemail::platform::configure_pdfium(directory.to_path_buf())
 }
 
 /// Scans with Scan Kit's scanner through the page (`bridge::scan_qr`), which
 /// needs no camera permission.
 struct PageQrScanner;
 
-impl flectar_mail::QrScannerHost for PageQrScanner {
+impl hidemail::QrScannerHost for PageQrScanner {
     fn available(&self) -> bool {
         cfg!(feature = "scan-kit") && device::scans_qr()
     }
 
     /// Scan Kit's scanner has words of its own.
-    fn scan(&self, _texts: flectar_mail::ScanTexts) -> flectar_mail::ScanFuture {
+    fn scan(&self, _texts: hidemail::ScanTexts) -> hidemail::ScanFuture {
         Box::pin(async {
             bridge::scan_qr()
                 .await
-                .map_err(flectar_mail::ScanError::Unavailable)
+                .map_err(hidemail::ScanError::Unavailable)
         })
     }
 }
@@ -319,10 +319,10 @@ fn run_mail() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync
     // plaintext file store on devices where the asset service is unavailable;
     // release builds never take that path, even with the variable set.
     let allow_file_store =
-        cfg!(debug_assertions) && std::env::var_os("FLECTAR_ALLOW_FILE_CREDENTIALS").is_some();
+        cfg!(debug_assertions) && std::env::var_os("HIDEMAIL_ALLOW_FILE_CREDENTIALS").is_some();
     let credentials: Arc<dyn CredentialStore> = if allow_file_store {
         slint_ohos_backend::ohos_info!(
-            "mail: FLECTAR_ALLOW_FILE_CREDENTIALS set; using the file credential store (debug only)"
+            "mail: HIDEMAIL_ALLOW_FILE_CREDENTIALS set; using the file credential store (debug only)"
         );
         Arc::new(OhosFileCredentialStore::new(
             internal.join("credentials-v1.json"),
@@ -332,13 +332,13 @@ fn run_mail() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync
         Arc::new(OhosAssetCredentialStore)
     };
     let oauth = Arc::new(
-        flectar_mail::flectar_mail_core::oauth::redirect::LoopbackRedirectBroker::default(),
+        hidemail::hidemail_core::oauth::redirect::LoopbackRedirectBroker::default(),
     );
 
     // Import/export go through the system document picker; authorization and
     // external addresses go through the ArkTS bridge (OHOS reaches the system
     // browser with a Want, which the page exposes as `openUrl`).
-    let documents: Arc<dyn flectar_mail::documents::DocumentProvider> =
+    let documents: Arc<dyn hidemail::documents::DocumentProvider> =
         Arc::new(documents::OhosDocuments);
     // Soft-keyboard control for Slint's editable fields.
     slint_ohos_backend::ime::set_hooks(bridge::show_ime, bridge::hide_ime, bridge::update_cursor);
@@ -346,25 +346,25 @@ fn run_mail() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync
     // (see the backend's clipboard.rs), and a formatted paste takes the HTML
     // from the same read.
     slint_ohos_backend::clipboard::set_read_hook(bridge::read_clipboard);
-    flectar_mail::platform::configure_clipboard_html(slint_ohos_backend::clipboard::html);
+    hidemail::platform::configure_clipboard_html(slint_ohos_backend::clipboard::html);
     let mut platform =
-        flectar_mail::PlatformContext::app_private(internal, cache, documents, credentials, oauth);
-    platform.external_urls = flectar_mail::ExternalUrlOpener::new(bridge::open_url);
+        hidemail::PlatformContext::app_private(internal, cache, documents, credentials, oauth);
+    platform.external_urls = hidemail::ExternalUrlOpener::new(bridge::open_url);
     platform.notifications = Some(Arc::new(PageNotifications));
     platform.qr_scanner = Some(Arc::new(PageQrScanner));
-    platform.privacy_consent = flectar_mail::PrivacyConsent::new(bridge::withdraw_privacy_consent);
-    let app_language = flectar_mail::AppLanguage::new(|mode, selected| {
+    platform.privacy_consent = hidemail::PrivacyConsent::new(bridge::withdraw_privacy_consent);
+    let app_language = hidemail::AppLanguage::new(|mode, selected| {
         let _ = bridge::set_app_language(mode, selected);
     });
     bridge::install_app_language(app_language.clone());
     platform.app_language = app_language;
-    // Flectar Mail Sync lists this device by its market name.
+    // HideMail Sync lists this device by its market name.
     if let Some(name) = device::name() {
-        flectar_mail::platform::configure_device_name(&name);
+        hidemail::platform::configure_device_name(&name);
     }
     // Mail content and the composer fall back to the same system faces as the
     // Slint UI the backend set up.
-    flectar_mail::platform::configure_email_fonts(flectar_mail::platform::EmailFonts {
+    hidemail::platform::configure_email_fonts(hidemail::platform::EmailFonts {
         dir: std::path::Path::new(slint_ohos_backend::fonts::SYSTEM_FONT_DIR),
         han_families: &slint_ohos_backend::fonts::HAN_FAMILIES,
         fallback_scripts: &slint_ohos_backend::fonts::FALLBACK_SCRIPTS,
@@ -374,8 +374,8 @@ fn run_mail() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync
     proxy::install();
     // Whether the network is metered, for Pause downloads in Settings.
     metered::install();
-    slint_ohos_backend::ohos_info!("mail: entering flectar_mail::run");
-    flectar_mail::run(platform).map_err(|err| err.to_string())?;
+    slint_ohos_backend::ohos_info!("mail: entering hidemail::run");
+    hidemail::run(platform).map_err(|err| err.to_string())?;
     Ok(())
 }
 
@@ -383,38 +383,38 @@ fn run_mail() -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync
 /// offers the system's notification settings when they are off.
 struct PageNotifications;
 
-impl flectar_mail::NotificationHost for PageNotifications {
+impl hidemail::NotificationHost for PageNotifications {
     fn show(
         &self,
-        alerts: Vec<flectar_mail::Alert>,
-    ) -> flectar_mail::HostFuture<Vec<Result<(), flectar_mail::Failure>>> {
+        alerts: Vec<hidemail::Alert>,
+    ) -> hidemail::HostFuture<Vec<Result<(), hidemail::Failure>>> {
         let shown = alerts
             .iter()
-            .map(|alert| bridge::notify(alert).map_err(flectar_mail::Failure::Retry))
+            .map(|alert| bridge::notify(alert).map_err(hidemail::Failure::Retry))
             .collect();
         Box::pin(std::future::ready(shown))
     }
 
-    fn withdraw(&self, _ids: Vec<flectar_mail::AlertId>) -> flectar_mail::HostFuture<()> {
+    fn withdraw(&self, _ids: Vec<hidemail::AlertId>) -> hidemail::HostFuture<()> {
         Box::pin(std::future::ready(()))
     }
 
-    fn availability(&self) -> flectar_mail::HostFuture<flectar_mail::Availability> {
+    fn availability(&self) -> hidemail::HostFuture<hidemail::Availability> {
         let availability = match bridge::notification_availability() {
-            1 => flectar_mail::Availability::Allowed,
-            2 => flectar_mail::Availability::Denied,
-            _ => flectar_mail::Availability::NotAsked,
+            1 => hidemail::Availability::Allowed,
+            2 => hidemail::Availability::Denied,
+            _ => hidemail::Availability::NotAsked,
         };
         Box::pin(std::future::ready(availability))
     }
 
-    fn request_permission(&self) -> flectar_mail::HostFuture<flectar_mail::Availability> {
+    fn request_permission(&self) -> hidemail::HostFuture<hidemail::Availability> {
         let _ = bridge::request_notification_permission();
         self.availability()
     }
 
-    fn controls(&self) -> flectar_mail::Controls {
-        flectar_mail::Controls {
+    fn controls(&self) -> hidemail::Controls {
+        hidemail::Controls {
             settings: true,
             ..Default::default()
         }
@@ -527,7 +527,7 @@ impl CredentialStore for OhosFileCredentialStore {
 // Credential store (OHOS Asset Store)
 // ---------------------------------------------------------------------------
 
-/// Credentials in the system Asset Store, aliased as `flectar:{account}:{slot}`
+/// Credentials in the system Asset Store, aliased as `hidemail:{account}:{slot}`
 /// (see `slint_ohos_backend::asset`). No per-app permission is required.
 struct OhosAssetCredentialStore;
 
@@ -548,7 +548,7 @@ const ALL_SLOTS: [Slot; 12] = [
 
 impl OhosAssetCredentialStore {
     fn alias(account_id: i64, slot: Slot) -> String {
-        format!("flectar:{account_id}:{}", slot.key())
+        format!("hidemail:{account_id}:{}", slot.key())
     }
 }
 

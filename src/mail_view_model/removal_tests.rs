@@ -1,6 +1,6 @@
 //! Exercise removal through the real list and reader projection.
 use super::*;
-use flectar_mail_core::accounts::credentials::DevelopmentFileCredentialStore;
+use hidemail_core::accounts::credentials::DevelopmentFileCredentialStore;
 use slint::platform::{
     Platform, WindowAdapter,
     software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -53,11 +53,11 @@ fn background_removal_keeps_the_reader_and_visible_selection_in_sync() {
     let dir = tempfile::tempdir().unwrap();
     let core = runtime
         .block_on(CoreMailSource::start(
-            flectar_mail_core::config::Paths::for_tests(dir.path()),
+            hidemail_core::config::Paths::for_tests(dir.path()),
             Arc::new(DevelopmentFileCredentialStore::new(
                 dir.path().join("credentials.json"),
             )),
-            Arc::new(flectar_mail_core::oauth::redirect::LoopbackRedirectBroker::default()),
+            Arc::new(hidemail_core::oauth::redirect::LoopbackRedirectBroker::default()),
         ))
         .unwrap();
     let now = Local::now();
@@ -243,7 +243,7 @@ fn background_removal_keeps_the_reader_and_visible_selection_in_sync() {
             runtime.handle(),
             mail::MailPage {
                 account_revision: core.account_revision(),
-                order: flectar_mail_core::models::ListOrder::NewestFirst,
+                order: hidemail_core::models::ListOrder::NewestFirst,
                 start: None,
                 messages: case
                     .refreshed
@@ -310,7 +310,7 @@ fn background_removal_keeps_the_reader_and_visible_selection_in_sync() {
             );
         }
         if case.clear_selection
-            && let Some(path) = std::env::var_os("FLECTAR_SELECTION_SCREENSHOT")
+            && let Some(path) = std::env::var_os("HIDEMAIL_SELECTION_SCREENSHOT")
         {
             app.window().set_size(slint::PhysicalSize::new(1320, 800));
             app.show().unwrap();

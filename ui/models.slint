@@ -62,7 +62,7 @@ export struct AccountStatus {
     resume_at: string,
 }
 
-// The mailboxes Flectar Mail names itself, in the interface's language: the
+// The mailboxes HideMail names itself, in the interface's language: the
 // standard ones every account has, the two halves of a split inbox, snoozed
 // and scheduled mail, and the automatic categories (marketing to pitch).
 // Folders and labels have no role and keep the names their accounts give
@@ -340,7 +340,7 @@ export global OpenMessages {
 }
 
 // A calendar server an account syncs; mirrors
-// flectar_mail_core::models::CalendarConnection.
+// hidemail_core::models::CalendarConnection.
 export struct CalendarConnectionRow {
     id: int,
     // google | generic | microsoft
@@ -641,7 +641,7 @@ export struct ComposeContact {
     avatar_tone: int,
 }
 
-// Mirrors flectar_mail_core::models::ContactSync.
+// Mirrors hidemail_core::models::ContactSync.
 export enum ContactSyncState { local, detached, synced, pending, conflict, unavailable, failed }
 
 export struct ContactValueRow {

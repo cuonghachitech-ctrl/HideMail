@@ -1,11 +1,11 @@
 //! Rules that sort new mail as it arrives (#238): their list in Settings and
 //! the editor. The core runs them as sync stores new mail
-//! (`flectar_mail_core::rules`), and puts them on servers that can run them.
+//! (`hidemail_core::rules`), and puts them on servers that can run them.
 
 use super::*;
-use flectar_mail_core::Core;
-use flectar_mail_core::events::CoreEvent;
-use flectar_mail_core::models::{
+use hidemail_core::Core;
+use hidemail_core::events::CoreEvent;
+use hidemail_core::models::{
     MailProtocol, MailRule, Provider, RuleAction, RuleCondition, RuleField, RuleOp, ServerRules,
     ServerRulesAnswer, ServerRulesState,
 };
@@ -126,9 +126,9 @@ pub(super) fn refresh() {
 /// What the editor offers: the accounts that receive mail, their folders
 /// and the labels.
 fn choices_of(
-    accounts: Vec<flectar_mail_core::models::Account>,
-    folders: Vec<flectar_mail_core::models::FolderInfo>,
-    labels: Vec<flectar_mail_core::models::Label>,
+    accounts: Vec<hidemail_core::models::Account>,
+    folders: Vec<hidemail_core::models::FolderInfo>,
+    labels: Vec<hidemail_core::models::Label>,
 ) -> Choices {
     Choices {
         accounts: accounts
@@ -628,11 +628,11 @@ impl Controller {
                     app.set_oauth_browser_error(false);
                     app.set_sync_status(if gmail {
                         UiMessage::plain(
-                            "Allow Flectar Mail to change Gmail settings in your browser.",
+                            "Allow HideMail to change Gmail settings in your browser.",
                         )
                     } else {
                         UiMessage::plain(
-                            "Allow Flectar Mail to change Outlook settings in your browser.",
+                            "Allow HideMail to change Outlook settings in your browser.",
                         )
                     });
                 });
@@ -721,7 +721,7 @@ impl Controller {
             let value = row.value.trim().to_owned();
             let header = row.header.trim().to_owned();
             if field == RuleField::Header
-                && !flectar_mail_core::rules::is_valid_header_name(&header)
+                && !hidemail_core::rules::is_valid_header_name(&header)
             {
                 return Err(UiMessage::detail(
                     "Condition {}: name a header, such as X-Spam-Flag.",
@@ -739,7 +739,7 @@ impl Controller {
                     }
                 }
                 RuleOp::Matches => {
-                    if value.is_empty() || !flectar_mail_core::rules::is_valid_pattern(&value) {
+                    if value.is_empty() || !hidemail_core::rules::is_valid_pattern(&value) {
                         return Err(UiMessage::detail(
                             "Condition {}: this isn't a valid regular expression.",
                             number,
@@ -823,7 +823,7 @@ impl Controller {
         }
         if actions
             .iter()
-            .filter(|action| flectar_mail_core::rules::files_away(action))
+            .filter(|action| hidemail_core::rules::files_away(action))
             .count()
             > 1
         {

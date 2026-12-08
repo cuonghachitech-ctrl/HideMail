@@ -5,7 +5,7 @@
 //! the portal leaves the environment's proxy variables, which come first
 //! anyway when set.
 
-use flectar_mail_core::net::proxy::SystemProxies;
+use hidemail_core::net::proxy::SystemProxies;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use url::Url;

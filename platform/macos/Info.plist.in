@@ -5,17 +5,17 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>Flectar Mail</string>
+  <string>HideMail</string>
   <key>CFBundleExecutable</key>
-  <string>flectar-mail</string>
+  <string>hidemail</string>
   <key>CFBundleIdentifier</key>
-  <string>com.flectar.mail</string>
+  <string>com.hachitech.hidemail</string>
   <key>CFBundleIconFile</key>
-  <string>FlectarMail</string>
+  <string>HideMail</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>Flectar Mail</string>
+  <string>HideMail</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <!-- Offered as the default email reader. macOS delivers each link as an
@@ -24,7 +24,7 @@
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>com.flectar.mail.mailto</string>
+      <string>com.hachitech.hidemail.mailto</string>
       <key>CFBundleURLSchemes</key>
       <array>
         <string>mailto</string>
@@ -46,6 +46,6 @@
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>Flectar Mail connects to mail servers on your local network.</string>
+  <string>HideMail connects to mail servers on your local network.</string>
 </dict>
 </plist>

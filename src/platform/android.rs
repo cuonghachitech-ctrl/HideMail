@@ -1,7 +1,7 @@
 //! Android integration used by platform/android. The Kotlin/Java activity and
 //! JNI services live in that shell; this module only holds what the shared
 //! application needs at runtime.
-use flectar_mail_core::models::AppIcon;
+use hidemail_core::models::AppIcon;
 use std::{
     path::PathBuf,
     sync::{
@@ -102,10 +102,10 @@ pub(crate) fn lower_current_thread_priority() {
     }
 }
 
-/// Lifecycle callbacks arrive through FlectarActivity's JNI bridge.
+/// Lifecycle callbacks arrive through HideMailActivity's JNI bridge.
 pub(crate) fn install_preview_lifecycle() {}
 
-/// Supply the bridge to FlectarActivity.setLauncherIcon, which receives the
+/// Supply the bridge to HideMailActivity.setLauncherIcon, which receives the
 /// icon's name and switches the launcher entry once the app leaves the
 /// foreground.
 pub fn configure_launcher_icon(switch: impl Fn(&str) + Send + Sync + 'static) {
@@ -133,7 +133,7 @@ pub(crate) fn clipboard_html() -> Option<String> {
 
 static SELLS_SYNC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-/// Whether this copy may send people to the web checkout for Flectar Mail
+/// Whether this copy may send people to the web checkout for HideMail
 /// Sync. The APKs on GitHub may. One Google Play installed must not: Play
 /// requires its own billing for in-app purchases.
 pub(crate) fn sells_sync() -> bool {
@@ -145,11 +145,11 @@ pub fn installed_by_play(play: bool) {
     SELLS_SYNC.store(!play, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// How this device appears in Flectar Mail Sync's device list: by its model,
+/// How this device appears in HideMail Sync's device list: by its model,
 /// such as "Pixel 8", as Chrome names Android devices. Android has no host
 /// name for it, and the name the user gave the phone needs the Java APIs.
-pub(crate) fn device_description() -> flectar_mail_core::device_sync::DeviceDescription {
-    flectar_mail_core::device_sync::DeviceDescription {
+pub(crate) fn device_description() -> hidemail_core::device_sync::DeviceDescription {
+    hidemail_core::device_sync::DeviceDescription {
         name: system_property(c"ro.product.model").unwrap_or_default(),
         platform: "android".to_owned(),
     }
@@ -190,14 +190,14 @@ pub(crate) fn app_is_active() -> bool {
 }
 
 /// How the host reads Android's proxy settings; see [`configure_system_proxy`].
-pub use flectar_mail_core::net::proxy::SystemProxies;
+pub use hidemail_core::net::proxy::SystemProxies;
 
 /// Supply the reader of Android's proxy settings, before the first
 /// connection of the window or of a check in the background. The first
 /// reader counts.
 pub fn configure_system_proxy(reader: impl SystemProxies + 'static) {
     static CONFIGURED: std::sync::Once = std::sync::Once::new();
-    CONFIGURED.call_once(|| flectar_mail_core::net::proxy::set_system_source(reader));
+    CONFIGURED.call_once(|| hidemail_core::net::proxy::set_system_source(reader));
 }
 
 type MeteredRead = Box<dyn Fn() -> bool + Send + Sync>;
@@ -219,7 +219,7 @@ type ReduceMotion = Box<dyn Fn() -> bool + Send + Sync>;
 
 static REDUCE_MOTION: OnceLock<ReduceMotion> = OnceLock::new();
 
-/// Supply the bridge to FlectarActivity.animationsRemoved, once.
+/// Supply the bridge to HideMailActivity.animationsRemoved, once.
 pub fn configure_reduce_motion(read: impl Fn() -> bool + Send + Sync + 'static) {
     let _ = REDUCE_MOTION.set(Box::new(read));
 }
