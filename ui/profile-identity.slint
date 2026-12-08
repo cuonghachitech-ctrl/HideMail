@@ -4,7 +4,8 @@
 
 import { Button } from "components/button.slint";
 import { LineEdit } from "components/controls.slint";
-import { SettingsSelectRow } from "components/settings-components.slint";
+import { SettingsSelect } from "components/settings-components.slint";
+import { ScrollView } from "std-widgets.slint";
 import { TypeScale } from "typography.slint";
 import { LayoutMetrics } from "design-system.slint";
 import { Field, ProxyFields } from "network.slint";
@@ -48,8 +49,8 @@ export global ProfileIdentity {
     in-out property <string> user;
     in-out property <string> password;
     in-out property <bool> password-saved: false;
-    in property <string> proxy-status;
-    in property <bool> proxy-failed: false;
+    in-out property <string> proxy-status;
+    in-out property <bool> proxy-failed: false;
     in property <bool> proxy-checking: false;
 
     // Fill the tabs for this profile, or a new one for "".
@@ -64,6 +65,34 @@ export global ProfileIdentity {
     callback check-proxy();
 }
 
+// A title and description beside a choice, flush with the fields around it.
+component IdentityRow inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    in property <[string]> choices;
+    in-out property <int> selected-index: 0;
+    in property <color> title-color;
+    in property <color> description-color;
+    callback selected(int, string);
+
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.title; color: root.title-color; font-size: TypeScale.body; font-weight: 600; overflow: elide; }
+        Text { text: root.description; color: root.description-color; font-size: TypeScale.caption; wrap: word-wrap; }
+    }
+    SettingsSelect {
+        width: 240px;
+        horizontal-stretch: 0;
+        choices: root.choices;
+        selected-index <=> root.selected-index;
+        selection-changed(index, value) => { root.selected(index, value); }
+    }
+}
+
 export component ProfileFingerprintTab inherits VerticalLayout {
     in property <bool> compact: false;
     in property <color> body-text;
@@ -75,8 +104,7 @@ export component ProfileFingerprintTab inherits VerticalLayout {
 
     spacing: 10px;
 
-    SettingsSelectRow {
-        compact: root.compact;
+    IdentityRow {
         title: @tr("Hidemium profile");
         description: ProfileIdentity.hidemium-mode == 0
             ? @tr("Accounts sign in through your usual browser.")
@@ -113,6 +141,9 @@ export component ProfileFingerprintTab inherits VerticalLayout {
                 clicked => { ProfileIdentity.search-hidemium(ProfileIdentity.hidemium-search); }
             }
         }
+        if ProfileIdentity.hidemium-profiles.length > 0 : ScrollView {
+            height: min(220px, list-layout.preferred-height);
+            list-layout := VerticalLayout {
         for row in ProfileIdentity.hidemium-profiles : Rectangle {
             height: row-layout.preferred-height;
             border-radius: LayoutMetrics.corner-base;
@@ -126,6 +157,8 @@ export component ProfileFingerprintTab inherits VerticalLayout {
                 spacing: 2px;
                 Text { text: row.name; color: root.body-text; font-weight: 600; overflow: elide; }
                 Text { text: row.summary; color: root.faint-text; font-size: TypeScale.caption; overflow: elide; }
+            }
+        }
             }
         }
         if ProfileIdentity.hidemium-uuid != "" : Text {
@@ -152,8 +185,7 @@ export component ProfileFingerprintTab inherits VerticalLayout {
         wrap: word-wrap;
     }
 
-    SettingsSelectRow {
-        compact: root.compact;
+    IdentityRow {
         title: @tr("Platform");
         description: @tr("The operating system the browser reports.");
         choices: ["Windows", "macOS", "Linux", "Android", "iOS"];
@@ -169,8 +201,7 @@ export component ProfileFingerprintTab inherits VerticalLayout {
         text <=> ProfileIdentity.platform-version;
         edited => { ProfileIdentity.regenerate-user-agent(); }
     }
-    SettingsSelectRow {
-        compact: root.compact;
+    IdentityRow {
         title: @tr("Browser");
         description: @tr("The browser the profile presents itself as.");
         choices: ["Chrome", "Edge", "Opera", "Brave", "Firefox", "Yandex", "Opera GX", "Chromium", "Safari"];
@@ -179,8 +210,7 @@ export component ProfileFingerprintTab inherits VerticalLayout {
         description-color: root.faint-text;
         selected(index, value) => { ProfileIdentity.regenerate-user-agent(); }
     }
-    SettingsSelectRow {
-        compact: root.compact;
+    IdentityRow {
         title: @tr("Core version");
         description: @tr("The browser core Hidemium runs.");
         choices: ProfileIdentity.core-versions;
@@ -244,18 +274,18 @@ export component ProfileProxyTab inherits VerticalLayout {
 
     spacing: 10px;
 
-    SettingsSelectRow {
-        compact: root.compact;
+    IdentityRow {
         title: @tr("Connect through");
         description: ProfileIdentity.proxy-mode == 0
             ? @tr("The proxy in Settings → Network. Accounts keep their own proxy if they have one.")
             : ProfileIdentity.proxy-mode == 1
             ? @tr("The proxy of the linked Hidemium profile, so mail and sign-in leave from one address.")
             : @tr("This proxy. If it can't be reached, the accounts don't connect without it.");
-        choices: [@tr("The app's proxy"), @tr("The Hidemium profile's proxy"), @tr("This proxy")];
+        choices: [@tr("The app's proxy"), @tr("Hidemium's proxy"), @tr("This proxy")];
         selected-index <=> ProfileIdentity.proxy-mode;
         title-color: root.body-text;
         description-color: root.faint-text;
+        selected(index, value) => { ProfileIdentity.proxy-status = ""; ProfileIdentity.proxy-failed = false; }
     }
     if ProfileIdentity.proxy-mode == 1 && ProfileIdentity.hidemium-mode != 2 : Text {
         text: @tr("Link a Hidemium profile on the Fingerprint tab first.");

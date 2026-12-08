@@ -5325,9 +5325,9 @@ export component SettingsDialog inherits Rectangle {
                         HorizontalLayout {
                             spacing: 6px;
                             alignment: start;
-                            Button { height: LayoutMetrics.medium-control-height; text: @tr("General"); selected: ProfileIdentity.tab == 0; clicked => { ProfileIdentity.tab = 0; } }
-                            Button { height: LayoutMetrics.medium-control-height; text: @tr("Fingerprint"); selected: ProfileIdentity.tab == 1; clicked => { ProfileIdentity.tab = 1; } }
-                            Button { height: LayoutMetrics.medium-control-height; text: @tr("Proxy"); selected: ProfileIdentity.tab == 2; clicked => { ProfileIdentity.tab = 2; } }
+                            Button { height: LayoutMetrics.medium-control-height; width: max(96px, self.content-width); text: @tr("General"); primary: ProfileIdentity.tab == 0; clicked => { ProfileIdentity.tab = 0; } }
+                            Button { height: LayoutMetrics.medium-control-height; width: max(96px, self.content-width); text: @tr("Fingerprint"); primary: ProfileIdentity.tab == 1; clicked => { ProfileIdentity.tab = 1; } }
+                            Button { height: LayoutMetrics.medium-control-height; width: max(96px, self.content-width); text: @tr("Proxy"); primary: ProfileIdentity.tab == 2; clicked => { ProfileIdentity.tab = 2; } }
                         }
                         if ProfileIdentity.tab == 1 : ProfileFingerprintTab {
                             compact: root.compact;
