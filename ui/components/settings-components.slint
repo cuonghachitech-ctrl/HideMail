@@ -258,6 +258,34 @@ export component SettingsSelectRow inherits Rectangle {
     }
 }
 
+// A title and description beside a choice, flush with the fields around it.
+export component FlushSelectRow inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    in property <[string]> choices;
+    in-out property <int> selected-index: 0;
+    in property <color> title-color;
+    in property <color> description-color;
+    callback selected(int, string);
+
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.title; color: root.title-color; font-size: TypeScale.body; font-weight: 600; overflow: elide; }
+        Text { text: root.description; color: root.description-color; font-size: TypeScale.caption; wrap: word-wrap; }
+    }
+    SettingsSelect {
+        width: 240px;
+        horizontal-stretch: 0;
+        choices: root.choices;
+        selected-index <=> root.selected-index;
+        selection-changed(index, value) => { root.selected(index, value); }
+    }
+}
+
 export component SettingsLinkRow inherits Rectangle {
     in property <string> text;
     in property <string> description;

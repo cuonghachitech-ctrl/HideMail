@@ -1,7 +1,7 @@
 import { VerticalBox } from "std-widgets.slint";
 import { Button } from "components/button.slint";
 import { LineEdit } from "components/controls.slint";
-import { SettingsSelectRow, SettingsSwitchRow } from "components/settings-components.slint";
+import { FlushSelectRow, SettingsSelectRow, SettingsSwitchRow } from "components/settings-components.slint";
 import { TypeScale } from "typography.slint";
 import { LayoutMetrics } from "design-system.slint";
 
@@ -136,14 +136,27 @@ export component ProxyFields inherits VerticalLayout {
     in-out property <string> password;
     callback edited();
     callback remove-password();
+    // Line the kind row up with the fields, as in the profile editor.
+    in property <bool> flush: false;
     spacing: 8px;
 
-    SettingsSelectRow {
+    if !root.flush : SettingsSelectRow {
         compact: root.compact;
         title: @tr("Kind of proxy");
         description: root.kind-index == 0
             ? @tr("The proxy looks up the servers' names too, so this computer's network doesn't see them.")
             : @tr("Many HTTP proxies only let web connections through, so mail servers may be refused.");
+        choices: ["SOCKS5", "HTTP"];
+        selected-index <=> root.kind-index;
+        title-color: root.body-text;
+        description-color: root.faint-text;
+        selected(index, value) => { root.edited(); }
+    }
+    if root.flush : FlushSelectRow {
+        title: @tr("Kind of proxy");
+        description: root.kind-index == 0
+                ? @tr("The proxy looks up the servers' names too, so this computer's network doesn't see them.")
+                : @tr("Many HTTP proxies only let web connections through, so mail servers may be refused.");
         choices: ["SOCKS5", "HTTP"];
         selected-index <=> root.kind-index;
         title-color: root.body-text;
